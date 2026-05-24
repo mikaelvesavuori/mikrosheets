@@ -4,9 +4,9 @@
 
 ![MikroSheets product view](./mikrosheets.png)
 
-Use MikroSheets online for free at [sheets.mikrosuite.com](https://sheets.mikrosuite.com). It runs directly in the browser over HTTPS, needs no account, and stores workbooks privately in browser storage for that site unless you export them.
-
 MikroSheets is an ultra-minimal, local-first spreadsheet editor for people who want workbook editing, structured tables, and portable data ownership without a heavy SaaS surface.
+
+_Use MikroSheets online for free at [sheets.mikrosuite.com](https://sheets.mikrosuite.com). It runs directly in the browser over HTTPS, needs no account, and stores workbooks privately in browser storage for that site unless you export them._
 
 ## Why MikroSheets
 
