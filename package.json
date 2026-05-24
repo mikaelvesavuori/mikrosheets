@@ -1,7 +1,7 @@
 {
   "name": "mikrosheets",
   "version": "1.0.0",
-  "description": "MikroSheets is a minimalist local-first spreadsheet app.",
+  "description": "Local-first spreadsheets and tables that runs anywhere, for people who hate Excel.",
   "type": "module",
   "license": "MIT",
   "author": "Mikael Vesavuori",
