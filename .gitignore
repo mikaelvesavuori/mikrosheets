@@ -1,0 +1,17 @@
+node_modules
+dist
+.vscode
+.DS_Store
+coverage
+*.log
+data
+.astro
+apps/online-api/mikrosheets-online.config.json
+release/
+security/
+sbom.json
+oss-licenses.txt
+grype-report.json
+grant-report.txt
+
+*.zip

@@ -1,0 +1,9 @@
+{
+  "storage": {
+    "indexedDb": {
+      "databaseName": "mikrosheets-local",
+      "stateKey": "default",
+      "storeName": "workbook_state"
+    }
+  }
+}

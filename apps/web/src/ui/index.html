@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MikroSheets</title>
+    <meta name="description" content="A local-first spreadsheet app for workbooks, tables, views, and formulas." />
+    <link rel="stylesheet" href="./assets/styles.css" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./favicon.ico" sizes="any" />
+    <link rel="icon" href="./favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)" />
+  </head>
+
+  <body>
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+      <symbol id="icon-plus" viewBox="0 0 24 24">
+        <path d="M12 4.5v15m7.5-7.5h-15" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-minus" viewBox="0 0 24 24">
+        <path d="M19.5 12h-15" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-undo" viewBox="0 0 24 24">
+        <path d="M9 15 3 9m0 0 6-6M3 9h10.5a4.5 4.5 0 1 1 0 9H9" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-redo" viewBox="0 0 24 24">
+        <path d="M15 15l6-6m0 0-6-6m6 6H10.5a4.5 4.5 0 1 0 0 9H15" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-bookmark" viewBox="0 0 24 24">
+        <path d="M17.25 3.75H6.75A2.25 2.25 0 0 0 4.5 6v14.25l7.5-4.5 7.5 4.5V6a2.25 2.25 0 0 0-2.25-2.25Z"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-sort-up" viewBox="0 0 24 24">
+        <path d="M3 7.5h3.75M3 12h7.5M3 16.5h11.25M18 21V7.5m0 0-3 3m3-3 3 3" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-sort-down" viewBox="0 0 24 24">
+        <path d="M3 7.5h11.25M3 12h7.5M3 16.5h3.75M18 3v13.5m0 0-3-3m3 3 3-3" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path
+          d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M7.5 10.5 12 15m0 0 4.5-4.5M12 15V3"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-upload" viewBox="0 0 24 24">
+        <path
+          d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 7.5 12 3m0 0-4.5 4.5M12 3v12"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24">
+        <path
+          d="M12 3v1.5m0 15V21m8.485-8.485H21m-18 0H3m15.364-6.364 1.06-1.06M4.576 19.425l1.06-1.06m12.728 0 1.06 1.06M4.576 4.575l1.06 1.06M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M12 20.5a8.5 8.5 0 0 0 8.5-8.5c0-.7-.1-1.05-.43-1.05-.2 0-.36.12-.56.22a5.8 5.8 0 0 1-2.58.58 4.68 4.68 0 0 1-4.68-4.68c0-.94.2-1.8.58-2.58.1-.2.22-.36.22-.56 0-.33-.35-.43-1.05-.43a8.5 8.5 0 1 0 0 17Z" />
+      </symbol>
+      <symbol id="icon-view-columns" viewBox="0 0 24 24">
+        <path
+          d="M3.75 5.25A1.5 1.5 0 0 1 5.25 3.75h13.5a1.5 1.5 0 0 1 1.5 1.5v13.5a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5V5.25Zm6 0v13.5m4.5-13.5v13.5"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-rectangle-stack" viewBox="0 0 24 24">
+        <path
+          d="M6.75 4.5h10.5a2.25 2.25 0 0 1 2.25 2.25v1.5A2.25 2.25 0 0 1 17.25 10.5H6.75A2.25 2.25 0 0 1 4.5 8.25v-1.5A2.25 2.25 0 0 1 6.75 4.5Zm0 9h10.5A2.25 2.25 0 0 1 19.5 15.75v1.5A2.25 2.25 0 0 1 17.25 19.5H6.75A2.25 2.25 0 0 1 4.5 17.25v-1.5A2.25 2.25 0 0 1 6.75 13.5Zm5.25-2.25v3"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-message-square" viewBox="0 0 24 24">
+        <path d="M20.25 14.25a3 3 0 0 1-3 3H9l-5.25 3V6.75a3 3 0 0 1 3-3h10.5a3 3 0 0 1 3 3v7.5Z"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-info-circle" viewBox="0 0 24 24">
+        <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-9v4.5M12 7.5h.008" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-link-2" viewBox="0 0 24 24">
+        <path
+          d="M9.75 14.25 14.25 9.75m-6 1.5-1.5 1.5a3.182 3.182 0 1 0 4.5 4.5l1.5-1.5m-1.5-8.25 1.5-1.5a3.182 3.182 0 1 1 4.5 4.5l-1.5 1.5"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-folder-open" viewBox="0 0 24 24">
+        <path
+          d="M3.75 6.75A2.25 2.25 0 0 1 6 4.5h3.294a2.25 2.25 0 0 1 1.591.659l1.206 1.205a2.25 2.25 0 0 0 1.591.659H18A2.25 2.25 0 0 1 20.25 9.27v7.98A2.25 2.25 0 0 1 18 19.5H6a2.25 2.25 0 0 1-2.25-2.25V6.75Z"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-copy" viewBox="0 0 24 24">
+        <path d="M8 8h11v11H8zM5 16H4V4h12v1" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-trash" viewBox="0 0 24 24">
+        <path d="M4 7h16m-10 4v6m4-6v6M9 7V5h6v2m-9 0 1 14h10l1-14" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-printer" viewBox="0 0 24 24">
+        <path
+          d="M6.75 9V4.5h10.5V9m-10.5 8.25H5.25A2.25 2.25 0 0 1 3 15v-3.75A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25V15a2.25 2.25 0 0 1-2.25 2.25h-1.5m-10.5-3h10.5v6H6.75v-6Z"
+          stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-align-left" viewBox="0 0 24 24">
+        <path d="M4.5 6.75h15m-15 4.5h9.75m-9.75 4.5h15m-15 4.5h9.75" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-align-center" viewBox="0 0 24 24">
+        <path d="M4.5 6.75h15m-10.5 4.5h6m-10.5 4.5h15m-10.5 4.5h6" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-align-right" viewBox="0 0 24 24">
+        <path d="M4.5 6.75h15m-5.25 4.5h5.25m-15 4.5h15m-5.25 4.5h5.25" stroke-linecap="round"
+          stroke-linejoin="round" />
+      </symbol>
+      <symbol id="icon-x-mark" viewBox="0 0 24 24">
+        <path d="m6 18 12-12M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+    </svg>
+
+    <div class="app-shell">
+      <header class="app-header top-actions" aria-label="Workbook actions">
+        <div class="brand-block">
+          <h1>MikroSheets</h1>
+          <input id="workbook-title-input" class="workbook-title-input" aria-label="Workbook title" />
+        </div>
+        <div class="header-actions">
+          <button id="new-workbook-btn" class="header-btn icon-btn" type="button" aria-label="New workbook"
+            title="New workbook">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-plus"></use>
+            </svg>
+          </button>
+          <button id="workbook-library-btn" class="header-btn icon-btn" type="button" aria-label="Open workbook library"
+            title="Workbook library">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-folder-open"></use>
+            </svg>
+          </button>
+          <button id="print-workbook-btn" class="header-btn icon-btn" type="button" aria-label="Print sheet"
+            title="Print sheet">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-printer"></use>
+            </svg>
+          </button>
+          <button id="toggle-comments-btn" class="header-btn icon-btn inspector-toggle-btn" type="button"
+            aria-label="Comments" title="Comments">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-message-square"></use>
+            </svg>
+          </button>
+          <button id="toggle-details-btn" class="header-btn icon-btn inspector-toggle-btn" type="button"
+            aria-label="Details" title="Details">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-info-circle"></use>
+            </svg>
+          </button>
+          <button id="theme-toggle-btn" class="header-btn icon-btn" type="button" aria-label="Toggle color mode"
+            title="Toggle color mode">
+            <svg class="icon" aria-hidden="true">
+              <use id="theme-toggle-icon" href="#icon-moon"></use>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="chrome-stack">
+        <details id="toolbar-details" class="chrome-details">
+          <summary>
+            <div class="chrome-summary-copy">
+              <span class="chrome-summary-title">Controls</span>
+              <span id="toolbar-summary-meta" class="chrome-summary-meta"></span>
+            </div>
+          </summary>
+          <div class="chrome-details-body">
+            <section class="toolbar" aria-label="Sheet actions">
+              <div class="toolbar-section">
+                <button id="undo-btn" class="icon-btn" type="button" aria-label="Undo" title="Undo">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-undo"></use>
+                  </svg>
+                </button>
+                <button id="redo-btn" class="icon-btn" type="button" aria-label="Redo" title="Redo">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-redo"></use>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="toolbar-section">
+                <button id="save-revision-btn" class="icon-btn" type="button" aria-label="Save revision"
+                  title="Save revision">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-bookmark"></use>
+                  </svg>
+                </button>
+                <button id="open-revision-modal-btn" class="icon-btn" type="button" aria-label="Restore revision"
+                  title="Restore revision">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-folder-open"></use>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="toolbar-section">
+                <span class="toolbar-label">Rows</span>
+                <button id="insert-row-btn" class="icon-btn" type="button" aria-label="Insert row" title="Insert row">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-plus"></use>
+                  </svg>
+                </button>
+                <button id="delete-row-btn" class="icon-btn" type="button" aria-label="Delete row" title="Delete row">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-minus"></use>
+                  </svg>
+                </button>
+                <span class="toolbar-label">Columns</span>
+                <button id="insert-col-btn" class="icon-btn" type="button" aria-label="Insert column"
+                  title="Insert column">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-plus"></use>
+                  </svg>
+                </button>
+                <button id="delete-col-btn" class="icon-btn" type="button" aria-label="Delete column"
+                  title="Delete column">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-minus"></use>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="toolbar-section">
+                <button id="sort-asc-btn" class="chip-btn" type="button" aria-label="Sort A-Z" title="Sort A-Z">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-sort-up"></use>
+                  </svg>
+                  <span>A-Z</span>
+                </button>
+                <button id="sort-desc-btn" class="chip-btn" type="button" aria-label="Sort Z-A" title="Sort Z-A">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-sort-down"></use>
+                  </svg>
+                  <span>Z-A</span>
+                </button>
+                <button id="clear-sort-btn" type="button">Clear Sort</button>
+              </div>
+
+              <div class="toolbar-section" id="display-format-toolbar">
+                <select id="display-format-select" aria-label="Display format">
+                  <option value="auto">Auto</option>
+                  <option value="number">Number</option>
+                  <option value="percent">Percent</option>
+                  <option value="date">Date</option>
+                  <option value="datetime">Date &amp; Time</option>
+                </select>
+              </div>
+
+              <div class="toolbar-section" id="grid-format-toolbar">
+                <button id="format-bold-btn" class="format-btn" type="button" aria-label="Bold" title="Bold">
+                  <span class="format-glyph">B</span>
+                </button>
+                <button id="format-italic-btn" class="format-btn" type="button" aria-label="Italic" title="Italic">
+                  <span class="format-glyph format-glyph-italic">I</span>
+                </button>
+                <input id="format-fill-select" type="hidden" value="" />
+                <div class="toolbar-popover-wrap">
+                  <button id="format-fill-btn" class="format-color-btn" type="button" aria-label="Choose fill color"
+                    title="Fill color" aria-haspopup="dialog" aria-expanded="false">
+                    <span id="format-fill-btn-swatch" class="format-color-trigger-swatch"></span>
+                  </button>
+                  <div id="format-fill-popover" class="color-popover" role="dialog" aria-label="Cell fill color" hidden>
+                    <div id="format-fill-swatches" class="color-swatch-group toolbar-color-swatches" role="group"
+                      aria-label="Cell fill"></div>
+                  </div>
+                </div>
+                <button id="align-left-btn" class="icon-btn" type="button" aria-label="Align left" title="Align left">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-align-left"></use>
+                  </svg>
+                </button>
+                <button id="align-center-btn" class="icon-btn" type="button" aria-label="Align center"
+                  title="Align center">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-align-center"></use>
+                  </svg>
+                </button>
+                <button id="align-right-btn" class="icon-btn" type="button" aria-label="Align right"
+                  title="Align right">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-align-right"></use>
+                  </svg>
+                </button>
+                <button id="conditional-format-btn" class="chip-btn" type="button">Rules</button>
+              </div>
+
+              <div class="toolbar-section">
+                <button id="freeze-header-btn" type="button">Freeze Header</button>
+                <button id="freeze-first-col-btn" type="button">Freeze First Column</button>
+              </div>
+
+              <div class="toolbar-section">
+                <button id="comment-btn" type="button">Add Comment</button>
+              </div>
+
+              <div class="toolbar-section">
+                <button id="convert-structured-btn" type="button">Turn Into Table</button>
+                <select id="structured-view-select" aria-label="Structured view">
+                  <option value="">Views</option>
+                </select>
+                <button id="add-grid-view-btn" class="icon-btn" type="button" aria-label="New view" title="New view">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-view-columns"></use>
+                  </svg>
+                </button>
+                <button id="add-record-btn" class="icon-btn" type="button" aria-label="New record" title="New record">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-rectangle-stack"></use>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="toolbar-section">
+                <button id="export-csv-btn" class="chip-btn" type="button">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-download"></use>
+                  </svg>
+                  <span>CSV</span>
+                </button>
+                <button id="export-json-btn" class="chip-btn" type="button">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-download"></use>
+                  </svg>
+                  <span>JSON</span>
+                </button>
+                <button id="import-csv-btn" class="chip-btn" type="button">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-upload"></use>
+                  </svg>
+                  <span>CSV</span>
+                </button>
+                <button id="import-json-btn" class="chip-btn" type="button">
+                  <svg class="icon" aria-hidden="true">
+                    <use href="#icon-upload"></use>
+                  </svg>
+                  <span>JSON</span>
+                </button>
+                <input id="csv-file-input" type="file" accept=".csv,text/csv" hidden />
+                <input id="json-file-input" type="file" accept=".json,application/json" hidden />
+              </div>
+            </section>
+          </div>
+        </details>
+
+        <section class="formula-strip">
+          <div class="formula-editor">
+            <label for="formula-input" id="formula-label">A1</label>
+            <div class="formula-control">
+              <div id="formula-preview" class="formula-preview" hidden></div>
+              <input id="formula-input" type="text" autocomplete="off" spellcheck="false" />
+              <select id="formula-select" hidden></select>
+              <div id="formula-multi-select-wrap" class="formula-multi-select" hidden>
+                <select id="formula-multi-select-add" aria-label="Add option"></select>
+                <div id="formula-multi-select-list" class="surface-choice-list"></div>
+              </div>
+              <label id="formula-checkbox-wrap" class="formula-checkbox" hidden>
+                <input id="formula-checkbox" type="checkbox" />
+                <span>Checked</span>
+              </label>
+              <div id="formula-error" class="formula-error" hidden></div>
+              <div id="formula-assist" class="formula-assist" hidden>
+                <div id="formula-signature" class="formula-signature" hidden></div>
+                <div id="formula-autocomplete" class="formula-autocomplete" hidden></div>
+              </div>
+            </div>
+          </div>
+          <div id="formula-actions" class="formula-actions" hidden>
+            <button id="formula-image-upload-btn" type="button">Upload Image</button>
+            <input id="formula-image-file-input" type="file" accept="image/*" hidden />
+          </div>
+        </section>
+      </section>
+
+      <main class="workspace">
+        <div class="grid-wrapper">
+          <details id="structured-surface-details" class="surface-details" hidden>
+            <summary>
+              <div class="chrome-summary-copy">
+                <span id="structured-surface-summary-title" class="chrome-summary-title">Table Setup</span>
+                <span id="structured-surface-summary-meta" class="chrome-summary-meta"></span>
+              </div>
+            </summary>
+            <div id="structured-surface" class="structured-surface"></div>
+          </details>
+          <details id="structured-field-details" class="surface-details" hidden>
+            <summary>
+              <div class="chrome-summary-copy">
+                <span id="structured-field-summary-title" class="chrome-summary-title">Field Setup</span>
+                <span id="structured-field-summary-meta" class="chrome-summary-meta"></span>
+              </div>
+            </summary>
+            <div id="structured-field-surface" class="structured-surface structured-field-surface"></div>
+          </details>
+          <div class="grid-scroll" id="grid-scroll" tabindex="0" role="application" aria-label="Spreadsheet grid">
+            <table id="grid-table" class="grid-table"></table>
+          </div>
+          <div class="sheet-tabs" id="sheet-tabs"></div>
+        </div>
+      </main>
+
+      <div id="grid-context-menu" class="context-menu" hidden></div>
+
+      <aside id="inspector-panel" class="inspector-panel" hidden>
+        <section id="comments-panel" class="panel-section" hidden>
+          <h2>Comments</h2>
+          <div id="comments-list" class="list"></div>
+        </section>
+        <section id="details-panel" class="panel-section" hidden>
+          <h2>Details</h2>
+          <div id="details-list" class="list"></div>
+        </section>
+      </aside>
+
+      <aside id="record-panel" class="record-panel" hidden>
+        <section class="panel-section">
+          <div class="record-panel-header">
+            <div>
+              <h2 id="record-title">Record</h2>
+              <div id="record-meta" class="comment-meta"></div>
+            </div>
+            <div class="record-panel-actions">
+              <button id="delete-record-btn" class="header-btn danger-btn" type="button">Delete</button>
+              <button id="close-record-btn" class="header-btn" type="button">Close</button>
+            </div>
+          </div>
+          <div id="record-fields" class="list"></div>
+        </section>
+      </aside>
+
+      <div id="revision-modal-overlay" class="modal-overlay" hidden>
+        <section class="modal-card revision-modal" role="dialog" aria-modal="true"
+          aria-labelledby="revision-modal-title">
+          <div class="modal-header">
+            <div>
+              <h2 id="revision-modal-title">Restore revision</h2>
+              <p>Pick a snapshot to restore into the current workbook.</p>
+            </div>
+            <button id="close-revision-modal-btn" class="icon-btn modal-close-btn" type="button"
+              aria-label="Close revision modal" title="Close">
+              <svg class="icon" aria-hidden="true">
+                <use href="#icon-x-mark"></use>
+              </svg>
+            </button>
+          </div>
+          <div id="revision-modal-list" class="revision-modal-list"></div>
+          <div class="modal-actions">
+            <button id="cancel-revision-modal-btn" class="button button-secondary" type="button">
+              Cancel
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <dialog id="workbook-library-dialog" class="side-dialog workbook-library-dialog" aria-label="Workbook library">
+        <div class="dialog-head">
+          <h2>Workbooks</h2>
+          <button id="close-workbook-library-btn" class="icon-btn" type="button" aria-label="Close workbook library"
+            title="Close">
+            <svg class="icon" aria-hidden="true">
+              <use href="#icon-x-mark"></use>
+            </svg>
+          </button>
+        </div>
+        <input id="workbook-library-search" class="search-input" type="search" placeholder="Search workbooks"
+          aria-label="Search workbooks" />
+        <div id="workbook-library-list" class="workbook-library-list" role="listbox" aria-label="Workbooks"
+          tabindex="0"></div>
+      </dialog>
+
+      <div id="shortcuts-overlay" class="modal-overlay" hidden>
+        <section class="modal-card shortcuts-modal" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+          <div class="modal-header">
+            <div>
+              <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+              <p>Use these shortcuts while editing a workbook.</p>
+            </div>
+            <button id="close-shortcuts-btn" class="icon-btn modal-close-btn" type="button"
+              aria-label="Close shortcuts" title="Close">
+              <svg class="icon" aria-hidden="true">
+                <use href="#icon-x-mark"></use>
+              </svg>
+            </button>
+          </div>
+          <div class="shortcut-list">
+            <div><kbd>Cmd/Ctrl K</kbd><span>Command palette</span></div>
+            <div><kbd>Cmd/Ctrl N</kbd><span>New workbook</span></div>
+            <div><kbd>Cmd/Ctrl O</kbd><span>Workbook library</span></div>
+            <div><kbd>Cmd/Ctrl P</kbd><span>Print sheet</span></div>
+            <div><kbd>Cmd/Ctrl Z</kbd><span>Undo</span></div>
+            <div><kbd>Cmd/Ctrl Shift Z</kbd><span>Redo</span></div>
+            <div><kbd>Cmd/Ctrl C</kbd><span>Copy selected cells</span></div>
+            <div><kbd>Cmd/Ctrl V</kbd><span>Paste into selected cells</span></div>
+            <div><kbd>Cmd/Ctrl B</kbd><span>Bold selected cells</span></div>
+            <div><kbd>Cmd/Ctrl I</kbd><span>Italic selected cells</span></div>
+            <div><kbd>Arrow keys</kbd><span>Move selection</span></div>
+            <div><kbd>Shift arrows</kbd><span>Extend selection</span></div>
+            <div><kbd>Enter</kbd><span>Edit selected cell</span></div>
+            <div><kbd>Tab</kbd><span>Focus formula bar</span></div>
+            <div><kbd>Delete</kbd><span>Clear selected cells</span></div>
+            <div><kbd>?</kbd><span>Show this list</span></div>
+          </div>
+          <div class="modal-actions">
+            <button id="cancel-shortcuts-btn" class="button button-secondary" type="button">Close</button>
+          </div>
+        </section>
+      </div>
+
+      <dialog id="command-dialog" class="command-dialog" aria-label="Command palette">
+        <div class="command-head">
+          <label for="command-input">Command</label>
+          <input id="command-input" class="command-input" type="text" autocomplete="off"
+            placeholder="Search commands" aria-controls="command-list" />
+        </div>
+        <div id="command-list" class="command-list" role="listbox"></div>
+        <div class="command-foot">Enter to run / Esc to close</div>
+      </dialog>
+    </div>
+
+    <script type="module" src="./assets/main.js"></script>
+  </body>
+
+</html>

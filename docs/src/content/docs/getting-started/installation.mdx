@@ -1,0 +1,32 @@
+---
+title: Installation
+description: Download and run MikroSheets locally or on a static host.
+---
+
+MikroSheets ships as a static browser app. No account server or API is required.
+
+:::tip[Use MikroSheets Online]
+Open [sheets.mikrosuite.com](https://sheets.mikrosuite.com) to use MikroSheets online for free. It runs directly in the browser over HTTPS, requires no account, and stores workbooks privately in browser storage for that site.
+:::
+
+## Requirements
+
+- A modern browser.
+- A static file server for local testing.
+
+## Run Locally
+
+```bash
+curl -sSL -o mikrosheets.zip https://releases.mikrosuite.com/mikrosheets_latest.zip
+unzip mikrosheets.zip -d mikrosheets
+cd mikrosheets/*
+npx http-server . -a 127.0.0.1 -p 8000 -c-1
+```
+
+Open `http://127.0.0.1:8000`.
+
+## Release Downloads
+
+The latest release archive is available from GitHub Releases and this stable URL:
+
+- `https://releases.mikrosuite.com/mikrosheets_latest.zip`

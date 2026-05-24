@@ -1,0 +1,693 @@
+{
+  "format": "mikrosheets.json",
+  "version": 1,
+  "exportedAt": "2026-04-18T17:59:27.548Z",
+  "workbook": {
+    "id": "wb_mo4n64ah_nupn8eo5",
+    "name": "Quarterly Finance Planner",
+    "activeSheetId": "sheet_mo4n64ag_ejjz48nt",
+    "sheets": [
+      {
+        "id": "sheet_mo4n64ag_ejjz48nt",
+        "name": "Finance Plan",
+        "rowCount": 100,
+        "colCount": 26,
+        "cells": {
+          "0:0": {
+            "raw": "Jan",
+            "version": {
+              "clock": 1,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.547Z",
+            "value": "Jan",
+            "error": null,
+            "style": {
+              "bold": true
+            }
+          },
+          "0:1": {
+            "raw": "125000",
+            "version": {
+              "clock": 2,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 125000,
+            "error": null,
+            "style": {
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "0:2": {
+            "raw": "45000",
+            "version": {
+              "clock": 3,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 45000,
+            "error": null,
+            "style": {
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "0:3": {
+            "raw": "=B1-C1",
+            "version": {
+              "clock": 4,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 80000,
+            "error": null,
+            "style": {
+              "bold": true,
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "0:4": {
+            "raw": "Strong start",
+            "version": {
+              "clock": 5,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.546Z",
+            "value": "Strong start",
+            "error": null
+          },
+          "1:0": {
+            "raw": "Feb",
+            "version": {
+              "clock": 6,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.547Z",
+            "value": "Feb",
+            "error": null,
+            "style": {
+              "bold": true
+            }
+          },
+          "1:1": {
+            "raw": "138000",
+            "version": {
+              "clock": 7,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 138000,
+            "error": null,
+            "style": {
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "1:2": {
+            "raw": "54000",
+            "version": {
+              "clock": 8,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 54000,
+            "error": null,
+            "style": {
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "1:3": {
+            "raw": "=B2-C2",
+            "version": {
+              "clock": 9,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 84000,
+            "error": null,
+            "style": {
+              "bold": true,
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "1:4": {
+            "raw": "Campaign spend increased",
+            "version": {
+              "clock": 10,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.547Z",
+            "value": "Campaign spend increased",
+            "error": null
+          },
+          "2:0": {
+            "raw": "Mar",
+            "version": {
+              "clock": 11,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.547Z",
+            "value": "Mar",
+            "error": null,
+            "style": {
+              "bold": true
+            }
+          },
+          "2:1": {
+            "raw": "149000",
+            "version": {
+              "clock": 12,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 149000,
+            "error": null,
+            "style": {
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "2:2": {
+            "raw": "51000",
+            "version": {
+              "clock": 13,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 51000,
+            "error": null,
+            "style": {
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "2:3": {
+            "raw": "=B3-C3",
+            "version": {
+              "clock": 14,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 98000,
+            "error": null,
+            "style": {
+              "bold": true,
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "2:4": {
+            "raw": "Best month so far",
+            "version": {
+              "clock": 15,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.547Z",
+            "value": "Best month so far",
+            "error": null
+          },
+          "3:0": {
+            "raw": "Apr",
+            "version": {
+              "clock": 16,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.547Z",
+            "value": "Apr",
+            "error": null,
+            "style": {
+              "bold": true
+            }
+          },
+          "3:1": {
+            "raw": "131000",
+            "version": {
+              "clock": 17,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 131000,
+            "error": null,
+            "style": {
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "3:2": {
+            "raw": "62000",
+            "version": {
+              "clock": 18,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 62000,
+            "error": null,
+            "style": {
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "3:3": {
+            "raw": "=B4-C4",
+            "version": {
+              "clock": 19,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "value": 69000,
+            "error": null,
+            "style": {
+              "bold": true,
+              "align": "right",
+              "format": "number"
+            }
+          },
+          "3:4": {
+            "raw": "Events + hosting",
+            "version": {
+              "clock": 20,
+              "clientId": "client_mo4n64ag_x4dskw7x"
+            },
+            "updatedAt": "2026-04-18T17:59:27.547Z",
+            "value": "Events + hosting",
+            "error": null
+          }
+        },
+        "columnLabels": {
+          "0": "Month",
+          "1": "Revenue",
+          "2": "Cost",
+          "3": "Profit",
+          "4": "Notes"
+        },
+        "freeze": {
+          "rows": 0,
+          "cols": 0
+        },
+        "rowHeights": {},
+        "colWidths": {},
+        "comments": {
+          "1:3": [
+            {
+              "id": "comment_mo4n64ak_5pw933rv",
+              "text": "Check if the February margin drop is acceptable.",
+              "author": "Anonymous",
+              "resolved": false,
+              "createdAt": "2026-04-18T17:59:27.548Z"
+            }
+          ]
+        },
+        "conditionalFormats": [
+          {
+            "id": "cf_mo4n64ak_88j41dzc",
+            "range": {
+              "startRow": 0,
+              "endRow": 20,
+              "startCol": 3,
+              "endCol": 3
+            },
+            "operator": "greater_than",
+            "value": "85000",
+            "style": {
+              "fill": "mint"
+            }
+          },
+          {
+            "id": "cf_mo4n64ak_k264u8uj",
+            "range": {
+              "startRow": 0,
+              "endRow": 20,
+              "startCol": 2,
+              "endCol": 2
+            },
+            "operator": "greater_than",
+            "value": "55000",
+            "style": {
+              "fill": "amber"
+            }
+          }
+        ],
+        "mode": "freeform",
+        "structured": null
+      }
+    ],
+    "revisions": [
+      {
+        "id": "rev_mo4n64ak_k681knox",
+        "label": "Initial finance plan",
+        "createdAt": "2026-04-18T17:59:27.548Z",
+        "snapshot": {
+          "id": "wb_mo4n64ah_nupn8eo5",
+          "name": "MikroSheets Workbook",
+          "activeSheetId": "sheet_mo4n64ag_ejjz48nt",
+          "sheets": [
+            {
+              "id": "sheet_mo4n64ag_ejjz48nt",
+              "name": "Finance Plan",
+              "rowCount": 100,
+              "colCount": 26,
+              "cells": {
+                "0:0": {
+                  "raw": "Jan",
+                  "version": {
+                    "clock": 1,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.547Z",
+                  "value": "Jan",
+                  "error": null,
+                  "style": {
+                    "bold": true
+                  }
+                },
+                "0:1": {
+                  "raw": "125000",
+                  "version": {
+                    "clock": 2,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 125000,
+                  "error": null,
+                  "style": {
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "0:2": {
+                  "raw": "45000",
+                  "version": {
+                    "clock": 3,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 45000,
+                  "error": null,
+                  "style": {
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "0:3": {
+                  "raw": "=B1-C1",
+                  "version": {
+                    "clock": 4,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 80000,
+                  "error": null,
+                  "style": {
+                    "bold": true,
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "0:4": {
+                  "raw": "Strong start",
+                  "version": {
+                    "clock": 5,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.546Z",
+                  "value": "Strong start",
+                  "error": null
+                },
+                "1:0": {
+                  "raw": "Feb",
+                  "version": {
+                    "clock": 6,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.547Z",
+                  "value": "Feb",
+                  "error": null,
+                  "style": {
+                    "bold": true
+                  }
+                },
+                "1:1": {
+                  "raw": "138000",
+                  "version": {
+                    "clock": 7,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 138000,
+                  "error": null,
+                  "style": {
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "1:2": {
+                  "raw": "54000",
+                  "version": {
+                    "clock": 8,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 54000,
+                  "error": null,
+                  "style": {
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "1:3": {
+                  "raw": "=B2-C2",
+                  "version": {
+                    "clock": 9,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 84000,
+                  "error": null,
+                  "style": {
+                    "bold": true,
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "1:4": {
+                  "raw": "Campaign spend increased",
+                  "version": {
+                    "clock": 10,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.547Z",
+                  "value": "Campaign spend increased",
+                  "error": null
+                },
+                "2:0": {
+                  "raw": "Mar",
+                  "version": {
+                    "clock": 11,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.547Z",
+                  "value": "Mar",
+                  "error": null,
+                  "style": {
+                    "bold": true
+                  }
+                },
+                "2:1": {
+                  "raw": "149000",
+                  "version": {
+                    "clock": 12,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 149000,
+                  "error": null,
+                  "style": {
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "2:2": {
+                  "raw": "51000",
+                  "version": {
+                    "clock": 13,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 51000,
+                  "error": null,
+                  "style": {
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "2:3": {
+                  "raw": "=B3-C3",
+                  "version": {
+                    "clock": 14,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 98000,
+                  "error": null,
+                  "style": {
+                    "bold": true,
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "2:4": {
+                  "raw": "Best month so far",
+                  "version": {
+                    "clock": 15,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.547Z",
+                  "value": "Best month so far",
+                  "error": null
+                },
+                "3:0": {
+                  "raw": "Apr",
+                  "version": {
+                    "clock": 16,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.547Z",
+                  "value": "Apr",
+                  "error": null,
+                  "style": {
+                    "bold": true
+                  }
+                },
+                "3:1": {
+                  "raw": "131000",
+                  "version": {
+                    "clock": 17,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 131000,
+                  "error": null,
+                  "style": {
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "3:2": {
+                  "raw": "62000",
+                  "version": {
+                    "clock": 18,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 62000,
+                  "error": null,
+                  "style": {
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "3:3": {
+                  "raw": "=B4-C4",
+                  "version": {
+                    "clock": 19,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.548Z",
+                  "value": 69000,
+                  "error": null,
+                  "style": {
+                    "bold": true,
+                    "align": "right",
+                    "format": "number"
+                  }
+                },
+                "3:4": {
+                  "raw": "Events + hosting",
+                  "version": {
+                    "clock": 20,
+                    "clientId": "client_mo4n64ag_x4dskw7x"
+                  },
+                  "updatedAt": "2026-04-18T17:59:27.547Z",
+                  "value": "Events + hosting",
+                  "error": null
+                }
+              },
+              "columnLabels": {
+                "0": "Month",
+                "1": "Revenue",
+                "2": "Cost",
+                "3": "Profit",
+                "4": "Notes"
+              },
+              "freeze": {
+                "rows": 0,
+                "cols": 0
+              },
+              "rowHeights": {},
+              "colWidths": {},
+              "comments": {
+                "1:3": [
+                  {
+                    "id": "comment_mo4n64ak_5pw933rv",
+                    "text": "Check if the February margin drop is acceptable.",
+                    "author": "Anonymous",
+                    "resolved": false,
+                    "createdAt": "2026-04-18T17:59:27.548Z"
+                  }
+                ]
+              },
+              "conditionalFormats": [
+                {
+                  "id": "cf_mo4n64ak_88j41dzc",
+                  "range": {
+                    "startRow": 0,
+                    "endRow": 20,
+                    "startCol": 3,
+                    "endCol": 3
+                  },
+                  "operator": "greater_than",
+                  "value": "85000",
+                  "style": {
+                    "fill": "mint"
+                  }
+                },
+                {
+                  "id": "cf_mo4n64ak_k264u8uj",
+                  "range": {
+                    "startRow": 0,
+                    "endRow": 20,
+                    "startCol": 2,
+                    "endCol": 2
+                  },
+                  "operator": "greater_than",
+                  "value": "55000",
+                  "style": {
+                    "fill": "amber"
+                  }
+                }
+              ],
+              "mode": "freeform",
+              "structured": null
+            }
+          ],
+          "revisions": [],
+          "metadata": {
+            "createdAt": "2026-04-18T17:59:27.544Z",
+            "updatedAt": "2026-04-18T17:59:27.548Z",
+            "schemaVersion": 2
+          }
+        }
+      }
+    ],
+    "metadata": {
+      "createdAt": "2026-04-18T17:59:27.544Z",
+      "updatedAt": "2026-04-18T17:59:27.548Z",
+      "schemaVersion": 2
+    }
+  }
+}

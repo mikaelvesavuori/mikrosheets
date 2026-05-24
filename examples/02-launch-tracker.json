@@ -1,0 +1,243 @@
+{
+  "format": "mikrosheets.json",
+  "version": 1,
+  "exportedAt": "2026-04-18T17:59:27.551Z",
+  "workbook": {
+    "id": "wb_mo4n64al_ftng8woi",
+    "name": "Launch Tracker",
+    "activeSheetId": "sheet_mo4n64al_10vylucg",
+    "sheets": [
+      {
+        "id": "sheet_mo4n64al_10vylucg",
+        "name": "Launch Tracker",
+        "rowCount": 3,
+        "colCount": 5,
+        "cells": {
+          "0:0": {
+            "raw": "Marketing site",
+            "value": "Marketing site",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "0:1": {
+            "raw": "In Progress",
+            "value": "In Progress",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "0:2": {
+            "raw": "Mikael",
+            "value": "Mikael",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "0:3": {
+            "raw": "2026-05-02",
+            "value": "2026-05-02",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "0:4": {
+            "raw": "High",
+            "value": "High",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "1:0": {
+            "raw": "Pricing page",
+            "value": "Pricing page",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "1:1": {
+            "raw": "Backlog",
+            "value": "Backlog",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "1:2": {
+            "raw": "Anna",
+            "value": "Anna",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "1:3": {
+            "raw": "2026-05-10",
+            "value": "2026-05-10",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "1:4": {
+            "raw": "Medium",
+            "value": "Medium",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "2:0": {
+            "raw": "Launch email",
+            "value": "Launch email",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "2:1": {
+            "raw": "Done",
+            "value": "Done",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "2:2": {
+            "raw": "Sara",
+            "value": "Sara",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "2:3": {
+            "raw": "2026-04-26",
+            "value": "2026-04-26",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          },
+          "2:4": {
+            "raw": "Low",
+            "value": "Low",
+            "error": null,
+            "version": null,
+            "updatedAt": "2026-04-18T17:59:27.550Z"
+          }
+        },
+        "columnLabels": {},
+        "freeze": {
+          "rows": 0,
+          "cols": 0
+        },
+        "rowHeights": {},
+        "colWidths": {},
+        "comments": {},
+        "conditionalFormats": [],
+        "mode": "structured",
+        "structured": {
+          "fields": [
+            {
+              "id": "field_mo4n64al_32w2ywfs",
+              "col": 0,
+              "name": "Item",
+              "type": "text",
+              "options": [],
+              "relatedSheetId": null,
+              "lookupFieldId": null,
+              "lookupTargetFieldId": null
+            },
+            {
+              "id": "field_mo4n64al_lx1c2cmt",
+              "col": 1,
+              "name": "Status",
+              "type": "select",
+              "options": ["Backlog", "In Progress", "Done"],
+              "relatedSheetId": null,
+              "lookupFieldId": null,
+              "lookupTargetFieldId": null
+            },
+            {
+              "id": "field_mo4n64al_1in4z5t9",
+              "col": 2,
+              "name": "Owner",
+              "type": "text",
+              "options": [],
+              "relatedSheetId": null,
+              "lookupFieldId": null,
+              "lookupTargetFieldId": null
+            },
+            {
+              "id": "field_mo4n64al_j5i8399w",
+              "col": 3,
+              "name": "Due Date",
+              "type": "date",
+              "options": [],
+              "relatedSheetId": null,
+              "lookupFieldId": null,
+              "lookupTargetFieldId": null
+            },
+            {
+              "id": "field_mo4n64al_m3laypd1",
+              "col": 4,
+              "name": "Priority",
+              "type": "select",
+              "options": ["Low", "Medium", "High"],
+              "relatedSheetId": null,
+              "lookupFieldId": null,
+              "lookupTargetFieldId": null
+            }
+          ],
+          "recordIdsByRow": {
+            "0": "record_mo4n64am_39yxaeat",
+            "1": "record_mo4n64am_fdvdyz0s",
+            "2": "record_mo4n64am_aau4aw72"
+          },
+          "recordMetaById": {
+            "record_mo4n64am_39yxaeat": {
+              "createdAt": "2026-04-18T17:59:27.550Z",
+              "updatedAt": "2026-04-18T17:59:27.550Z"
+            },
+            "record_mo4n64am_fdvdyz0s": {
+              "createdAt": "2026-04-18T17:59:27.550Z",
+              "updatedAt": "2026-04-18T17:59:27.550Z"
+            },
+            "record_mo4n64am_aau4aw72": {
+              "createdAt": "2026-04-18T17:59:27.550Z",
+              "updatedAt": "2026-04-18T17:59:27.550Z"
+            }
+          },
+          "views": [
+            {
+              "id": "view_mo4n64al_pdhie82r",
+              "name": "Launch board",
+              "hiddenFieldIds": [],
+              "fieldOrder": [
+                "field_mo4n64al_32w2ywfs",
+                "field_mo4n64al_lx1c2cmt",
+                "field_mo4n64al_1in4z5t9",
+                "field_mo4n64al_j5i8399w",
+                "field_mo4n64al_m3laypd1"
+              ],
+              "filters": [
+                {
+                  "id": "vf_mo4n64an_e6omj5gm",
+                  "fieldId": "field_mo4n64al_lx1c2cmt",
+                  "operator": "not_equals",
+                  "value": "Done"
+                }
+              ],
+              "sort": {
+                "fieldId": "field_mo4n64al_j5i8399w",
+                "direction": "asc"
+              },
+              "groupFieldId": "field_mo4n64al_lx1c2cmt"
+            }
+          ],
+          "activeViewId": "view_mo4n64al_pdhie82r",
+          "primaryFieldId": "field_mo4n64al_32w2ywfs"
+        }
+      }
+    ],
+    "revisions": [],
+    "metadata": {
+      "createdAt": "2026-04-18T17:59:27.549Z",
+      "updatedAt": "2026-04-18T17:59:27.551Z",
+      "schemaVersion": 2
+    }
+  }
+}

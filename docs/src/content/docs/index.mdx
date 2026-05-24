@@ -1,0 +1,50 @@
+---
+title: MikroSheets
+description: Local-first spreadsheets and tables that runs anywhere, for people who hate Excel.
+template: splash
+hero:
+  tagline: Local-first spreadsheets for structured work. Grids, tables, formulas, revisions, and portable backups.
+  image:
+    light: ../../assets/logo.svg
+    dark: ../../assets/logo.svg
+  actions:
+    - text: Get Started
+      link: /sheets/docs/getting-started/intro
+      icon: rocket
+    - text: First Workbook
+      link: /sheets/docs/getting-started/first-workbook
+      icon: laptop
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Getting Started" icon="open-book">
+    Set up MikroSheets and start building.
+
+    <LinkCard title="What is MikroSheets?" href="/sheets/docs/getting-started/intro" />
+    <LinkCard title="Installation" href="/sheets/docs/getting-started/installation" />
+    <LinkCard title="Your First Workbook" href="/sheets/docs/getting-started/first-workbook" />
+  </Card>
+
+  <Card title="Guides" icon="puzzle">
+    Deep dives into MikroSheets features.
+
+    <LinkCard title="Configuration" href="/sheets/docs/guides/configuration" />
+    <LinkCard title="Authentication" href="/sheets/docs/guides/authentication" />
+    <LinkCard title="Deployment" href="/sheets/docs/guides/deployment" />
+    <LinkCard title="Sheets and Cells" href="/sheets/docs/workbooks/sheets-and-cells" />
+    <LinkCard title="Formulas" href="/sheets/docs/workbooks/formulas" />
+    <LinkCard title="Tables and Views" href="/sheets/docs/workbooks/tables-and-views" />
+    <LinkCard title="Import and Export" href="/sheets/docs/guides/import-export" />
+    <LinkCard title="Comments and Revisions" href="/sheets/docs/guides/comments-and-revisions" />
+  </Card>
+
+  <Card title="References" icon="document">
+    Complete API and configuration documentation.
+
+    <LinkCard title="Field Types" href="/sheets/docs/reference/field-types" />
+    <LinkCard title="Formula Functions" href="/sheets/docs/reference/formula-functions" />
+    <LinkCard title="Comparison" href="/sheets/docs/reference/comparison" />
+  </Card>
+</CardGrid>

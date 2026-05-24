@@ -1,0 +1,35 @@
+{
+  "name": "mikrosheets-docs",
+  "type": "module",
+  "version": "1.0.0",
+  "keywords": [
+    "mikrosheets",
+    "documentation",
+    "docs",
+    "starlight"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikaelvesavuori/mikrosheets.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mikaelvesavuori/mikrosheets/issues"
+  },
+  "homepage": "https://github.com/mikaelvesavuori/mikrosheets#readme",
+  "private": true,
+  "description": "The documentation site for MikroSheets.",
+  "author": "MikroSheets",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.38.4",
+    "astro": "6.3.7",
+    "typescript": "6"
+  }
+}
