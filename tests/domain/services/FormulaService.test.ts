@@ -250,3 +250,100 @@ describe("formula engine", () => {
     expect(sheet.cells[toCellKey(0, 1)].error).toBe("#CYCLE!");
   });
 });
+
+describe("formula reference remapping", () => {
+  test("insert_row shifts references in all sheets, delete_row produces #REF!", () => {
+    let workbook = createWorkbook();
+    const sheetId = workbook.activeSheetId;
+
+    workbook = setCell(workbook, sheetId, 0, 0, "1");
+    workbook = setCell(workbook, sheetId, 1, 0, "2");
+    workbook = setCell(workbook, sheetId, 0, 1, "=A1+A2");
+
+    workbook = applyCommand(workbook, { type: "insert_row", sheetId, row: 0 });
+    let sheet = getActiveSheet(workbook);
+    expect(sheet.cells[toCellKey(1, 1)].raw).toBe("=A2+A3");
+    expect(sheet.cells[toCellKey(1, 1)].value).toBe(3);
+
+    // Deleting the row that holds the “2” (cell A3) must turn the reference into
+    // #REF! rather than silently reading a shifted cell.
+    workbook = applyCommand(workbook, { type: "delete_row", sheetId, row: 2 });
+    sheet = getActiveSheet(workbook);
+    expect(sheet.cells[toCellKey(1, 1)].raw).toBe("=A2+#REF!");
+    expect(sheet.cells[toCellKey(1, 1)].error).toBe("#REF!");
+  });
+
+  test("insert_col shifts column references", () => {
+    let workbook = createWorkbook();
+    const sheetId = workbook.activeSheetId;
+
+    workbook = setCell(workbook, sheetId, 0, 0, "4");
+    workbook = setCell(workbook, sheetId, 0, 2, "=A1*2");
+
+    workbook = applyCommand(workbook, { type: "insert_col", sheetId, col: 0 });
+    const sheet = getActiveSheet(workbook);
+    expect(sheet.cells[toCellKey(0, 3)].raw).toBe("=B1*2");
+    expect(sheet.cells[toCellKey(0, 3)].value).toBe(8);
+  });
+
+  test("oversized ranges are rejected instead of freezing", () => {
+    let workbook = createWorkbook();
+    const sheetId = workbook.activeSheetId;
+
+    workbook = setCell(workbook, sheetId, 0, 0, "=SUM(A1:XFD1048576)");
+    const sheet = getActiveSheet(workbook);
+    expect(sheet.cells[toCellKey(0, 0)].error).toBe("#REF! Range too large");
+  });
+
+  test("non-numeric text in arithmetic raises #VALUE! instead of coercing to 0", () => {
+    let workbook = createWorkbook();
+    const sheetId = workbook.activeSheetId;
+
+    workbook = setCell(workbook, sheetId, 0, 0, "abc");
+    workbook = setCell(workbook, sheetId, 1, 0, "=A1+1");
+
+    const sheet = getActiveSheet(workbook);
+    expect(sheet.cells[toCellKey(1, 0)].error).toBe("#VALUE!");
+  });
+
+  test("string comparisons are case-insensitive and dates compare chronologically", () => {
+    let workbook = createWorkbook();
+    const sheetId = workbook.activeSheetId;
+
+    workbook = setCell(workbook, sheetId, 0, 0, '=IF("b">"a","yes","no")');
+    workbook = setCell(workbook, sheetId, 1, 0, '=IF("Alpha"="alpha","yes","no")');
+    workbook = setCell(workbook, sheetId, 2, 0, '=IF("2026-12-18">"2026-01-01","yes","no")');
+
+    const sheet = getActiveSheet(workbook);
+    expect(sheet.cells[toCellKey(0, 0)].value).toBe("yes");
+    expect(sheet.cells[toCellKey(1, 0)].value).toBe("yes");
+    expect(sheet.cells[toCellKey(2, 0)].value).toBe("yes");
+  });
+
+  test("AVERAGE of an empty range raises #DIV/0!", () => {
+    let workbook = createWorkbook();
+    const sheetId = workbook.activeSheetId;
+
+    workbook = setCell(workbook, sheetId, 0, 0, "=AVERAGE(B1:B3)");
+    const sheet = getActiveSheet(workbook);
+    expect(sheet.cells[toCellKey(0, 0)].error).toBe("#DIV/0!");
+  });
+
+  test("MIN does not stack-overflow on very large ranges", () => {
+    let workbook = createWorkbook();
+    const sheetId = workbook.activeSheetId;
+    const sheet = getActiveSheet(workbook);
+    for (let row = 0; row < 5000; row += 1) {
+      sheet.cells[toCellKey(row, 0)] = { raw: String(row), value: row, error: null };
+    }
+
+    workbook = applyCommand(workbook, {
+      type: "set_cell",
+      sheetId,
+      row: 0,
+      col: 1,
+      raw: "=MIN(A1:A5000)",
+    });
+    expect(getActiveSheet(workbook).cells[toCellKey(0, 1)].value).toBe(0);
+  });
+});

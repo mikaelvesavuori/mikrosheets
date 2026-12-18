@@ -6,7 +6,7 @@ import type {
   Workbook as WorkbookState,
   Worksheet as WorksheetState,
 } from "../../interfaces/domain/Workbook.js";
-import { createId, nowIso } from "../../shared/index.js";
+import { createId, deepClone, nowIso } from "../../shared/index.js";
 import { CellAddress } from "../valueObjects/CellAddress.js";
 
 type WorkbookNormalizationInput = Omit<Partial<WorkbookState>, "sheets"> & {
@@ -37,7 +37,13 @@ function remapPositionMap<T>(
   return remapEntryMap(source, (key) => {
     const position = CellAddress.fromCellKey(key);
     const next = transformPosition(position);
-    if (!next || next.row < 0 || next.col < 0) {
+    if (
+      !next ||
+      !Number.isInteger(next.row) ||
+      !Number.isInteger(next.col) ||
+      next.row < 0 ||
+      next.col < 0
+    ) {
       return null;
     }
     return new CellAddress(next.row, next.col).toCellKey();
@@ -53,6 +59,109 @@ function remapIndexedMap<T>(source: Record<string, T>, transformIndex: (index: n
     }
     return String(nextIndex);
   });
+}
+
+const MAX_ROW_COUNT = 100_000;
+const MAX_COL_COUNT = 1_000;
+const MAX_PIXEL_SIZE = 2_000;
+
+function isCellKey(key: string) {
+  const { row, col } = CellAddress.fromCellKey(key);
+  return Number.isInteger(row) && Number.isInteger(col) && row >= 0 && col >= 0;
+}
+
+function sanitizeCells<T>(source: Record<string, T> | null | undefined): Record<string, T> {
+  const next: Record<string, T> = {};
+  for (const [key, value] of Object.entries(source ?? {})) {
+    if (!isCellKey(key)) {
+      continue;
+    }
+
+    const { row, col } = CellAddress.fromCellKey(key);
+    next[new CellAddress(row, col).toCellKey()] = value;
+  }
+  return next;
+}
+
+function sanitizeDimensionMap(source: Record<string, unknown> | null | undefined) {
+  const next: Record<string, number> = {};
+  for (const [key, value] of Object.entries(source ?? {})) {
+    const index = Number.parseInt(key, 10);
+    const size = Number(value);
+    if (!Number.isInteger(index) || index < 0) {
+      continue;
+    }
+
+    if (!Number.isFinite(size)) {
+      // Non-numeric pixel values end up unescaped in style attributes — drop them.
+      continue;
+    }
+
+    next[index] = Math.max(0, Math.min(MAX_PIXEL_SIZE, size));
+  }
+  return next;
+}
+
+function sanitizeStructuredPayload(structured: unknown, colCount: number) {
+  if (!structured || typeof structured !== "object" || Array.isArray(structured)) {
+    // Invalid structured payload: treat the sheet as freeform rather than trusting it.
+    return null;
+  }
+
+  const next = structured as Record<string, unknown>;
+
+  if (Array.isArray(next.fields)) {
+    next.fields = next.fields.map((field, index) => {
+      if (!field || typeof field !== "object") {
+        return field;
+      }
+
+      const record = field as Record<string, unknown>;
+      // field.col is interpolated into HTML attributes; coerce it to a bounded integer.
+      const parsedCol = Number(record.col);
+      const fallbackCol = Math.min(index, Math.max(0, colCount - 1));
+      const col =
+        Number.isInteger(parsedCol) && parsedCol >= 0
+          ? Math.min(parsedCol, Math.max(0, colCount - 1))
+          : fallbackCol;
+      return { ...record, col };
+    });
+  }
+
+  if (
+    next.recordIdsByRow &&
+    typeof next.recordIdsByRow === "object" &&
+    !Array.isArray(next.recordIdsByRow)
+  ) {
+    const recordIdsByRow: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(next.recordIdsByRow as Record<string, unknown>)) {
+      const row = Number.parseInt(key, 10);
+      if (Number.isInteger(row) && row >= 0 && typeof value === "string") {
+        recordIdsByRow[row] = value;
+      }
+    }
+    next.recordIdsByRow = recordIdsByRow;
+  }
+
+  return next;
+}
+
+function sanitizeIndex(value: unknown, minimum: number, maximum: number) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    return minimum;
+  }
+
+  return Math.max(minimum, Math.min(maximum, Math.floor(parsed)));
+}
+
+function normalizeDimension(value: unknown, maximum: number) {
+  const size = Number(value);
+  if (!Number.isFinite(size)) {
+    return 1;
+  }
+
+  return Math.max(1, Math.min(maximum, Math.floor(size)));
 }
 
 function isStructuredField(field: StructuredField | null): field is StructuredField {
@@ -197,7 +306,7 @@ function remapCols(sheet: WorksheetState, transformCol: (col: number) => number)
   remapConditionalFormatCols(sheet, transformCol);
 }
 
-function moveIndex(index: number, fromIndex: number, toIndex: number) {
+export function moveIndex(index: number, fromIndex: number, toIndex: number) {
   if (index === fromIndex) {
     return toIndex;
   }
@@ -236,23 +345,28 @@ export class WorksheetEntity {
   }
 
   public normalize(sheet: Partial<WorksheetState> | null | undefined): WorksheetState {
+    const colCount = normalizeDimension(sheet?.colCount ?? 26, MAX_COL_COUNT);
+    const mode = sheet?.mode === "structured" ? "structured" : "freeform";
     return {
       id: sheet?.id ?? createId("sheet"),
       name: sheet?.name ?? "Sheet",
-      rowCount: Math.max(1, sheet?.rowCount ?? 100),
-      colCount: Math.max(1, sheet?.colCount ?? 26),
-      cells: sheet?.cells ?? {},
+      rowCount: normalizeDimension(sheet?.rowCount ?? 100, MAX_ROW_COUNT),
+      colCount,
+      cells: sanitizeCells(sheet?.cells),
       columnLabels: sheet?.columnLabels ?? {},
       freeze: {
-        rows: Math.max(0, sheet?.freeze?.rows ?? 0),
-        cols: Math.max(0, sheet?.freeze?.cols ?? 0),
+        rows: sanitizeIndex(sheet?.freeze?.rows, 0, MAX_ROW_COUNT),
+        cols: sanitizeIndex(sheet?.freeze?.cols, 0, MAX_COL_COUNT),
       },
-      rowHeights: sheet?.rowHeights ?? {},
-      colWidths: sheet?.colWidths ?? {},
-      comments: sheet?.comments ?? {},
+      rowHeights: sanitizeDimensionMap(sheet?.rowHeights),
+      colWidths: sanitizeDimensionMap(sheet?.colWidths),
+      comments: sanitizeCells(sheet?.comments),
       conditionalFormats: Array.isArray(sheet?.conditionalFormats) ? sheet.conditionalFormats : [],
-      mode: sheet?.mode === "structured" ? "structured" : "freeform",
-      structured: sheet?.mode === "structured" ? (sheet.structured ?? null) : null,
+      mode,
+      structured:
+        mode === "structured"
+          ? (sanitizeStructuredPayload(sheet?.structured, colCount) as WorksheetState["structured"])
+          : null,
     };
   }
 
@@ -442,7 +556,7 @@ export class WorkbookEntity {
   }
 
   public clone(workbook: WorkbookState): WorkbookState {
-    return JSON.parse(JSON.stringify(workbook)) as WorkbookState;
+    return deepClone(workbook) as WorkbookState;
   }
 }
 

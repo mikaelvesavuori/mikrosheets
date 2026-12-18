@@ -1,6 +1,6 @@
 {
   "name": "mikrosheets",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Local-first spreadsheets and tables that runs anywhere, for people who hate Excel.",
   "type": "module",
   "license": "MIT",
@@ -51,15 +51,15 @@
   "devDependencies": {
     "@biomejs/biome": "2.4.15",
     "@types/node": "25",
-    "@vitest/coverage-v8": "4",
-    "esbuild": "latest",
+    "@vitest/coverage-v8": "^4.1.12",
+    "esbuild": "^0.28.2",
     "fake-indexeddb": "6",
     "html-minifier-terser": "7",
+    "husky": "9.1.7",
     "lightningcss": "1",
     "tsx": "4",
     "typescript": "6",
-    "vitest": "4",
-    "husky": "9.1.7"
+    "vitest": "^4.1.12"
   },
   "workspaces": [
     "docs"

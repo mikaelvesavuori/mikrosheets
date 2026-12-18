@@ -65,3 +65,18 @@ describe("workbook library service", () => {
     expect(saved.clock).toBe(4);
   });
 });
+
+describe("workbook library service robustness", () => {
+  test("list skips corrupt records instead of failing entirely", async () => {
+    const repository = createMemoryWorkbookRepository();
+    const service = new WorkbookLibraryService(repository);
+    const valid = await service.create({ name: "Valid" });
+
+    // Simulate a corrupt entry that cannot be normalized.
+    const list = repository.list.bind(repository);
+    repository.list = async () => [...(await list()), { id: "broken", name: "Broken" }];
+
+    const records = await service.list();
+    expect(records.map((record) => record.id)).toEqual([valid.id]);
+  });
+});

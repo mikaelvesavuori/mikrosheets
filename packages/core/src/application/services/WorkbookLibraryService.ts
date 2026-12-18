@@ -11,9 +11,18 @@ import { createId, deepClone, nowIso } from "../../shared/index.js";
 
 const workbookRecordSchemaVersion = 1;
 
-function normalizeWorkbookRecord(record: Partial<WorkbookRecord> | null | undefined) {
+function normalizeWorkbookRecord(
+  record: Partial<WorkbookRecord> | null | undefined,
+  { recalculate = true }: { recalculate?: boolean } = {},
+) {
   const now = nowIso();
-  const workbook = recalculateWorkbook(normalizeWorkbook(deepClone(record?.workbook)));
+  if (!record?.workbook || typeof record.workbook !== "object") {
+    throw new Error("Workbook record is missing its workbook payload");
+  }
+
+  const clonedWorkbook = deepClone(record.workbook);
+  const normalized = normalizeWorkbook(clonedWorkbook);
+  const workbook = recalculate ? recalculateWorkbook(normalized) : normalized;
   const name = String(record?.name ?? workbook.name ?? "").trim() || "Untitled Workbook";
 
   workbook.name = name;
@@ -63,9 +72,18 @@ export class WorkbookLibraryService {
 
   async list() {
     const records = await this.repository.list();
-    return records
-      .map((record) => normalizeWorkbookRecord(record))
-      .sort((left, right) => right.lastOpenedAt.localeCompare(left.lastOpenedAt));
+    const normalized: WorkbookRecord[] = [];
+    for (const record of records) {
+      try {
+        // The list view only needs metadata; recalculating every workbook is wasteful, and
+        // one corrupt record must not hide the rest of the library.
+        normalized.push(normalizeWorkbookRecord(record, { recalculate: false }));
+      } catch (error) {
+        console.error("Skipping unreadable workbook library record.", error);
+      }
+    }
+
+    return normalized.sort((left, right) => right.lastOpenedAt.localeCompare(left.lastOpenedAt));
   }
 
   async load(id: WorkbookRecordId) {
@@ -87,7 +105,7 @@ export class WorkbookLibraryService {
       name,
       workbook,
       selection: input.selection,
-      clock: input.clock,
+      clock: input.clock ?? existing?.clock ?? 0,
       createdAt: existing?.createdAt ?? workbook.metadata.createdAt ?? now,
       updatedAt: now,
       lastOpenedAt: now,

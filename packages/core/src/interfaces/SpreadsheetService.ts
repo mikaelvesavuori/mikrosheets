@@ -31,6 +31,7 @@ export type SpreadsheetServiceState = {
   canUndo: boolean;
   canRedo: boolean;
   clientId: string;
+  persistenceError: string | null;
 };
 
 export type GridCellStyle = WorkbookCellStyle;

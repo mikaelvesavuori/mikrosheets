@@ -1,9 +1,10 @@
 export type FormulaToken =
-  | { type: "string"; value: string }
-  | { type: "number"; value: number }
-  | { type: "operator"; value: string }
-  | { type: "identifier"; value: string }
-  | { type: "sheet_name"; value: string };
+  | { type: "string"; value: string; start?: number; end?: number }
+  | { type: "number"; value: number; start?: number; end?: number }
+  | { type: "operator"; value: string; start?: number; end?: number }
+  | { type: "identifier"; value: string; start?: number; end?: number }
+  | { type: "sheet_name"; value: string; start?: number; end?: number }
+  | { type: "error"; value: string; start?: number; end?: number };
 
 export type FormulaLiteralValue = string | number | boolean | null;
 export type FormulaValue = FormulaLiteralValue | FormulaValue[];
@@ -46,13 +47,19 @@ export type CallFormulaNode = {
   args: FormulaAstNode[];
 };
 
+export type ErrorFormulaNode = {
+  type: "error";
+  message: string;
+};
+
 export type FormulaAstNode =
   | LiteralFormulaNode
   | RefFormulaNode
   | RangeFormulaNode
   | UnaryFormulaNode
   | BinaryFormulaNode
-  | CallFormulaNode;
+  | CallFormulaNode
+  | ErrorFormulaNode;
 
 export type FormulaContext = {
   getRefValue: (ref: string, sheetName?: string | null) => FormulaValue;

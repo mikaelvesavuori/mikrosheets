@@ -9,6 +9,7 @@ export {
   getSheetById,
   mapCells,
   moveCol,
+  moveIndex,
   moveRow,
   normalizeWorkbook,
   normalizeWorksheet,

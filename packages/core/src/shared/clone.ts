@@ -1,3 +1,7 @@
 export function deepClone(value) {
-  return JSON.parse(JSON.stringify(value));
+  try {
+    return structuredClone(value);
+  } catch {
+    return JSON.parse(JSON.stringify(value));
+  }
 }

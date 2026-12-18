@@ -30,7 +30,7 @@ import {
   getFormulaAutocompleteContext,
   renderFormulaPreviewMarkup,
 } from "./formula-helpers.js";
-import { escapeHtml, iconUse } from "./html.js";
+import { escapeHtml, iconUse, sanitizeImageUrl, sanitizeUrl } from "./html.js";
 import {
   buildCommands,
   buildDynamicCommand,
@@ -765,7 +765,13 @@ function getActiveCellStyle(state) {
 }
 
 function getColumnWidth(sheet, col) {
-  return sheet.colWidths[col] ?? 110;
+  const width = Number(sheet.colWidths[col]);
+  return Number.isFinite(width) && width > 0 ? width : 110;
+}
+
+function getRowHeight(sheet, row) {
+  const height = Number(sheet?.rowHeights?.[row]);
+  return Number.isFinite(height) && height > 0 ? height : 30;
 }
 
 function getColumnDisplayLabel(sheet, col) {
@@ -1363,21 +1369,39 @@ function getStructuredCellMarkup(sheet, row, field, { editing = false } = {}) {
         classes: ["has-chip"],
         markup: `<span class="cell-chip cell-chip-date">${escapeHtml(formatStructuredDate(display))}</span>`,
       };
-    case "url":
+    case "url": {
+      const safeUrl = sanitizeUrl(raw);
+      if (!safeUrl) {
+        return {
+          classes: ["has-chip"],
+          markup: `<span class="cell-chip cell-chip-muted">${escapeHtml(display)}</span>`,
+        };
+      }
+
       return {
         classes: ["has-chip"],
-        markup: `<a class="cell-chip cell-chip-link" href="${escapeHtml(raw)}" target="_blank" rel="noreferrer">${escapeHtml(getUrlDisplayLabel(display))}</a>`,
+        markup: `<a class="cell-chip cell-chip-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noreferrer noopener">${escapeHtml(getUrlDisplayLabel(display))}</a>`,
       };
+    }
     case "email":
       return {
         classes: ["has-chip"],
         markup: `<a class="cell-chip cell-chip-email" href="mailto:${escapeHtml(raw)}">${escapeHtml(display)}</a>`,
       };
-    case "image":
+    case "image": {
+      const safeImageSrc = sanitizeImageUrl(raw);
+      if (!safeImageSrc) {
+        return {
+          classes: ["has-chip"],
+          markup: `<span class="cell-chip cell-chip-muted">Invalid image URL</span>`,
+        };
+      }
+
       return {
         classes: ["cell-image"],
-        markup: `<div class="cell-image-frame"><img src="${escapeHtml(raw)}" alt="${escapeHtml(field.name)}" loading="lazy" /></div>`,
+        markup: `<div class="cell-image-frame"><img src="${escapeHtml(safeImageSrc)}" alt="${escapeHtml(field.name)}" loading="lazy" referrerpolicy="no-referrer" /></div>`,
       };
+    }
     case "created_time":
     case "updated_time":
       return {
@@ -2452,7 +2476,9 @@ function renderToolbarState(state) {
   elements.formatFillSelect.value = activeCellStyle.fill ?? "";
   elements.displayFormatSelect.value = activeCellStyle.format ?? "auto";
   setFormatFillPopoverOpen(ui.formatFillPopoverOpen && !structured);
-  const savedSummary = `Saved ${formatRelativeTimestamp(state.workbook.metadata.updatedAt)}`;
+  const savedSummary = state.persistenceError
+    ? `Save failed — changes may not persist`
+    : `Saved ${formatRelativeTimestamp(state.workbook.metadata.updatedAt)}`;
   elements.toolbarSummaryMeta.textContent = structured
     ? `${activeView?.name ?? "View"} · ${state.activeSheet.structured.fields.length} fields · ${savedSummary} · ${openCommentCount} comments · ${state.workbook.revisions.length} revisions`
     : `${formatSelectionLabel(state.selection)} · ${conditionalFormatCount} rules · ${savedSummary} · ${openCommentCount} comments · ${state.workbook.revisions.length} revisions`;
@@ -2527,7 +2553,9 @@ function renderRevisions(state) {
 function getFilteredWorkbookRecords() {
   const query = elements.workbookLibrarySearch.value.trim().toLowerCase();
   return ui.workbookRecords.filter((record) =>
-    [record.name, record.workbook.name].some((value) => value.toLowerCase().includes(query)),
+    [record?.name, record?.workbook?.name]
+      .filter((value): value is string => typeof value === "string")
+      .some((value) => value.toLowerCase().includes(query)),
   );
 }
 
@@ -2848,7 +2876,7 @@ function renderGrid(state) {
   let topOffset = 30;
   for (let row = 0; row < freezeRows; row += 1) {
     frozenRowOffsets[row] = topOffset;
-    topOffset += sheet.rowHeights[row] ?? 30;
+    topOffset += getRowHeight(sheet, row);
   }
 
   let headerHtml = '<thead><tr><th class="corner"></th>';
@@ -2922,7 +2950,7 @@ function renderGrid(state) {
       }
     }
 
-    const rowHeight = sheet.rowHeights[row] ?? 30;
+    const rowHeight = getRowHeight(sheet, row);
     const rowLabelClasses = ["row-label"];
     const rowLabelStyles = [`height:${rowHeight}px`];
     if (row < freezeRows) {
@@ -3587,7 +3615,8 @@ function renderRecordPanel(state) {
       }
 
       if (field.type === "image") {
-        return `<div class="record-field"><label>${escapeHtml(field.name)}</label><div class="record-image-stack"><input type="text" data-col="${field.col}" value="${safeValue}" placeholder="Paste an image URL or use the upload button above" />${rawValue ? `<div class="record-image-preview"><img src="${safeValue}" alt="${escapeHtml(field.name)}" loading="lazy" /></div>` : ""}</div></div>`;
+        const safeImageSrc = escapeHtml(sanitizeImageUrl(rawValue));
+        return `<div class="record-field"><label>${escapeHtml(field.name)}</label><div class="record-image-stack"><input type="text" data-col="${field.col}" value="${safeValue}" placeholder="Paste an image URL or use the upload button above" />${rawValue && safeImageSrc ? `<div class="record-image-preview"><img src="${safeImageSrc}" alt="${escapeHtml(field.name)}" loading="lazy" referrerpolicy="no-referrer" /></div>` : ""}</div></div>`;
       }
 
       const inputType =
@@ -4247,7 +4276,12 @@ elements.csvFileInput.addEventListener("change", async (event) => {
     return;
   }
   const text = await file.text();
-  service.importCsv(text);
+  try {
+    service.importCsv(text);
+  } catch (error) {
+    console.error("Could not import CSV file.", error);
+    globalThis.alert("Could not import the CSV file. Check that it is valid CSV.");
+  }
   input.value = "";
 });
 
@@ -4262,7 +4296,14 @@ elements.jsonFileInput.addEventListener("change", async (event) => {
     return;
   }
   const text = await file.text();
-  service.importJson(text);
+  try {
+    service.importJson(text);
+  } catch (error) {
+    console.error("Could not import workbook JSON.", error);
+    globalThis.alert(
+      `Could not import the workbook JSON: ${error instanceof Error ? error.message : error}`,
+    );
+  }
   input.value = "";
 });
 
@@ -4296,6 +4337,7 @@ elements.sheetTabs.addEventListener("click", (event) => {
     return;
   }
 
+  clearPendingHeaderSort();
   service.setActiveSheet(sheetId);
 });
 
@@ -5743,8 +5785,12 @@ async function copySelectionToClipboard() {
   const matrix = selectionMatrix(state, true);
   const text = serializeTsv(matrix);
 
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    }
+  } catch (error) {
+    console.error("Could not copy the selection to the clipboard.", error);
   }
 }
 
@@ -5828,12 +5874,21 @@ document.addEventListener("keydown", async (event) => {
   const keyCommand = keyCommandFromEvent(event);
 
   if (keyCommand.undo) {
+    // Let the formula bar keep its native text-editing undo.
+    if (isFormulaInput) {
+      return;
+    }
+
     event.preventDefault();
     service.undo();
     return;
   }
 
   if (keyCommand.redo) {
+    if (isFormulaInput) {
+      return;
+    }
+
     event.preventDefault();
     service.redo();
     return;

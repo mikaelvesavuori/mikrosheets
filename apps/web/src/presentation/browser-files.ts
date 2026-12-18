@@ -69,8 +69,15 @@ export function parseTsv(text: string) {
   return rows;
 }
 
+const FORMULA_TRIGGER_PATTERN = /^[\s]*[=+\-@]/;
+
 function serializeTsvCell(value: unknown) {
-  const text = String(value ?? "");
+  let text = String(value ?? "");
+  if (FORMULA_TRIGGER_PATTERN.test(text)) {
+    // Neutralize spreadsheet formula injection (TSV opened in Excel et al.) by forcing text.
+    text = `'${text}`;
+  }
+
   return /["\n\r\t]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

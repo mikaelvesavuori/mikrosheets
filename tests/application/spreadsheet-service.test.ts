@@ -955,3 +955,26 @@ describe("spreadsheet service", () => {
     expect(service.getEffectiveCellStyle(sheetId, 0, 5)).toEqual({ fill: "teal" });
   });
 });
+
+describe("spreadsheet service hardening", () => {
+  test("structured commands recalculate cross-sheet references", async () => {
+    const service = new SpreadsheetService({ persistenceRepository: null });
+    await service.initialize();
+
+    service.setCell(0, 0, "7");
+    service.addStructuredSheet("Projects");
+    const sheetId = service.getState().activeSheet.id;
+
+    service.setCell(0, 0, "='Sheet 1'!A1*6");
+    expect(service.getCellDisplayValue(sheetId, 0, 0)).toBe("42");
+
+    service.applyStructuredWorkbookCommand({
+      type: "add_structured_record",
+      sheetId,
+      recordId: "record_test",
+      values: {},
+    });
+
+    expect(service.getCellDisplayValue(sheetId, 0, 0)).toBe("42");
+  });
+});

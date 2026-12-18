@@ -8,6 +8,7 @@ export {
   getCell,
   getSheetById,
   moveCol,
+  moveIndex,
   moveRow,
   normalizeWorkbook,
   normalizeWorksheet,
@@ -26,13 +27,16 @@ export {
   FORMULA_FUNCTION_SPECS,
   FormulaService,
   isWorkbookCommand,
+  mapFormulaReferences,
   parseCsv,
   parseFormula,
   recalculateWorkbook,
   recalculateSheet,
+  remapFormulaReferencesInWorkbook,
   sheetToCsv,
   WorkbookCommandService,
 } from "./services/index.js";
+export type { FormulaRefPosition } from "./services/index.js";
 export {
   CellAddress,
   columnIndexToLabel,

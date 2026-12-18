@@ -1,7 +1,5 @@
 import {
   applyCommand,
-  columnIndexToLabel,
-  columnLabelToIndex,
   createWorkbook,
   createWorksheet,
   deleteColAt,
@@ -10,11 +8,13 @@ import {
   getActiveSheet,
   getSheetById,
   isWorkbookCommand,
+  mapFormulaReferences,
   moveCol,
   moveRow,
   normalizeWorkbook,
   recalculateWorkbook,
-  recalculateSheet,
+  remapFormulaReferencesInWorkbook,
+  moveIndex,
   shiftCols,
   shiftRows,
   toA1,
@@ -90,7 +90,6 @@ const CONDITIONAL_FORMAT_OPERATORS = new Set([
   "is_not_empty",
 ]);
 const CONDITIONAL_FORMAT_EMPTY_OPERATORS = new Set(["is_empty", "is_not_empty"]);
-const FORMULA_REF_PATTERN = /^(\$?)([A-Z]+)(\$?)([1-9][0-9]*)/;
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 function normalizeSelection(selection: Partial<SelectionState>, sheet: SheetState): SelectionState {
@@ -115,10 +114,6 @@ function normalizeCellValue(value) {
     return "";
   }
   return String(value);
-}
-
-function recalculateTypedSheet(sheet: SheetState): SheetState {
-  return recalculateSheet(sheet) as SheetState;
 }
 
 function normalizeRangeBounds(range, sheet) {
@@ -284,46 +279,10 @@ function shiftFormulaReferences(raw, rowDelta, colDelta) {
     return String(raw ?? "");
   }
 
-  const source = String(raw);
-  let result = "";
-  let cursor = 0;
-  let inString = false;
-
-  while (cursor < source.length) {
-    const char = source[cursor];
-
-    if (char === '"') {
-      inString = !inString;
-      result += char;
-      cursor += 1;
-      continue;
-    }
-
-    if (!inString) {
-      const match = source.slice(cursor).match(FORMULA_REF_PATTERN);
-      if (match) {
-        const [, colFixed, colLabel, rowFixed, rowNumber] = match;
-        const nextCol = colFixed
-          ? columnLabelToIndex(colLabel)
-          : columnLabelToIndex(colLabel) + colDelta;
-        const nextRow = rowFixed
-          ? Number.parseInt(rowNumber, 10) - 1
-          : Number.parseInt(rowNumber, 10) - 1 + rowDelta;
-
-        result += `${colFixed}${columnIndexToLabel(Math.max(0, nextCol))}${rowFixed}${Math.max(
-          1,
-          nextRow + 1,
-        )}`;
-        cursor += match[0].length;
-        continue;
-      }
-    }
-
-    result += char;
-    cursor += 1;
-  }
-
-  return result;
+  return mapFormulaReferences(raw, ({ row, col, colFixed, rowFixed }) => ({
+    row: rowFixed ? row : Math.max(0, row + rowDelta),
+    col: colFixed ? col : Math.max(0, col + colDelta),
+  }));
 }
 
 function tileMatrix(matrix, targetHeight, targetWidth) {
@@ -767,6 +726,8 @@ export class SpreadsheetService {
   emitter: ReturnType<typeof createEmitter>;
   clock: number;
   structuredWorkbookService: StructuredWorkbookService;
+  persistenceDisabled: boolean;
+  persistenceError: string | null;
 
   constructor({
     persistenceRepository = null,
@@ -792,6 +753,8 @@ export class SpreadsheetService {
 
     this.emitter = createEmitter();
     this.clock = 0;
+    this.persistenceDisabled = false;
+    this.persistenceError = null;
     this.structuredWorkbookService = new StructuredWorkbookService();
   }
 
@@ -819,6 +782,7 @@ export class SpreadsheetService {
       canUndo: this.undoStack.length > 0,
       canRedo: this.redoStack.length > 0,
       clientId: this.clientId,
+      persistenceError: this.persistenceError,
     };
   }
 
@@ -911,8 +875,6 @@ export class SpreadsheetService {
         updateStructuredRowAfterEdit(targetSheet, row, timestamp);
         sanitizeStructuredSheet(targetSheet, timestamp);
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
         return workbook;
       });
       return;
@@ -1024,8 +986,6 @@ export class SpreadsheetService {
         delete targetSheet.columnLabels[nextCol];
       }
 
-      const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-      workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
       return workbook;
     });
   }
@@ -1054,12 +1014,13 @@ export class SpreadsheetService {
         }
 
         const nextRow = Math.max(0, Math.min(row, targetSheet.rowCount));
+        remapFormulaReferencesInWorkbook(workbook, targetSheet.id, "row", (index) =>
+          index >= nextRow ? index + 1 : index,
+        );
         shiftRows(targetSheet, nextRow, 1);
         targetSheet.rowCount += 1;
         sanitizeStructuredSheet(targetSheet);
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
         return workbook;
       });
       return;
@@ -1099,6 +1060,12 @@ export class SpreadsheetService {
         const fromRow = Math.max(0, Math.min(minRow, targetSheet.rowCount - 1));
         const toRow = Math.max(0, Math.min(maxRow, targetSheet.rowCount - 1));
         const deleteCount = Math.min(toRow - fromRow + 1, targetSheet.rowCount - 1);
+        remapFormulaReferencesInWorkbook(workbook, targetSheet.id, "row", (index) => {
+          if (index >= fromRow && index <= toRow) {
+            return null;
+          }
+          return index > toRow ? index - deleteCount : index;
+        });
         for (let offset = deleteCount - 1; offset >= 0; offset -= 1) {
           deleteRowAt(targetSheet, fromRow + offset);
           targetSheet.rowCount -= 1;
@@ -1106,8 +1073,6 @@ export class SpreadsheetService {
 
         sanitizeStructuredSheet(targetSheet);
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
         return workbook;
       });
       return;
@@ -1122,13 +1087,17 @@ export class SpreadsheetService {
       const fromRow = Math.max(0, Math.min(minRow, targetSheet.rowCount - 1));
       const toRow = Math.max(0, Math.min(maxRow, targetSheet.rowCount - 1));
       const deleteCount = Math.min(toRow - fromRow + 1, targetSheet.rowCount - 1);
+      remapFormulaReferencesInWorkbook(workbook, targetSheet.id, "row", (index) => {
+        if (index >= fromRow && index <= toRow) {
+          return null;
+        }
+        return index > toRow ? index - deleteCount : index;
+      });
       for (let offset = deleteCount - 1; offset >= 0; offset -= 1) {
         deleteRowAt(targetSheet, fromRow + offset);
         targetSheet.rowCount -= 1;
       }
 
-      const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-      workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
       return workbook;
     });
   }
@@ -1147,14 +1116,15 @@ export class SpreadsheetService {
         }
 
         const nextCol = Math.max(0, Math.min(col, targetSheet.colCount));
+        remapFormulaReferencesInWorkbook(workbook, targetSheet.id, "col", (index) =>
+          index >= nextCol ? index + 1 : index,
+        );
         shiftCols(targetSheet, nextCol, 1);
         targetSheet.colCount += 1;
         targetSheet.structured.fields.push(createStructuredField(nextCol));
         rebaseStructuredViewFieldOrder(targetSheet);
         sanitizeStructuredSheet(targetSheet);
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
         return workbook;
       });
       return;
@@ -1194,6 +1164,12 @@ export class SpreadsheetService {
         const fromCol = Math.max(0, Math.min(minCol, targetSheet.colCount - 1));
         const toCol = Math.max(0, Math.min(maxCol, targetSheet.colCount - 1));
         const deleteCount = Math.min(toCol - fromCol + 1, targetSheet.colCount - 1);
+        remapFormulaReferencesInWorkbook(workbook, targetSheet.id, "col", (index) => {
+          if (index >= fromCol && index <= toCol) {
+            return null;
+          }
+          return index > toCol ? index - deleteCount : index;
+        });
         for (let offset = deleteCount - 1; offset >= 0; offset -= 1) {
           deleteColAt(targetSheet, fromCol + offset);
           targetSheet.colCount -= 1;
@@ -1202,8 +1178,6 @@ export class SpreadsheetService {
         rebaseStructuredViewFieldOrder(targetSheet);
         sanitizeStructuredSheet(targetSheet);
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
         return workbook;
       });
       return;
@@ -1218,13 +1192,17 @@ export class SpreadsheetService {
       const fromCol = Math.max(0, Math.min(minCol, targetSheet.colCount - 1));
       const toCol = Math.max(0, Math.min(maxCol, targetSheet.colCount - 1));
       const deleteCount = Math.min(toCol - fromCol + 1, targetSheet.colCount - 1);
+      remapFormulaReferencesInWorkbook(workbook, targetSheet.id, "col", (index) => {
+        if (index >= fromCol && index <= toCol) {
+          return null;
+        }
+        return index > toCol ? index - deleteCount : index;
+      });
       for (let offset = deleteCount - 1; offset >= 0; offset -= 1) {
         deleteColAt(targetSheet, fromCol + offset);
         targetSheet.colCount -= 1;
       }
 
-      const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-      workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
       return workbook;
     });
   }
@@ -1244,11 +1222,12 @@ export class SpreadsheetService {
 
         const sourceRow = Math.max(0, Math.min(fromRow, targetSheet.rowCount - 1));
         const targetRow = Math.max(0, Math.min(toRow, targetSheet.rowCount - 1));
+        remapFormulaReferencesInWorkbook(workbook, targetSheet.id, "row", (index) =>
+          moveIndex(index, sourceRow, targetRow),
+        );
         moveRow(targetSheet, sourceRow, targetRow);
         sanitizeStructuredSheet(targetSheet);
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
         return workbook;
       });
       return;
@@ -1277,12 +1256,13 @@ export class SpreadsheetService {
 
         const sourceCol = Math.max(0, Math.min(fromCol, targetSheet.colCount - 1));
         const targetCol = Math.max(0, Math.min(toCol, targetSheet.colCount - 1));
+        remapFormulaReferencesInWorkbook(workbook, targetSheet.id, "col", (index) =>
+          moveIndex(index, sourceCol, targetCol),
+        );
         moveCol(targetSheet, sourceCol, targetCol);
         rebaseStructuredViewFieldOrder(targetSheet);
         sanitizeStructuredSheet(targetSheet);
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
         return workbook;
       });
       return;
@@ -2209,8 +2189,6 @@ export class SpreadsheetService {
 
         sanitizeStructuredSheet(targetSheet, timestamp);
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
         return workbook;
       });
       return;
@@ -2359,7 +2337,17 @@ export class SpreadsheetService {
     let saved = null;
     try {
       saved = await Promise.resolve(this.persistenceRepository.load());
-    } catch {
+    } catch (error) {
+      // Do not fall back to an empty default and keep autosaving: the next persist would
+      // overwrite the previously stored (good) workbook with the empty one. Disable
+      // persistence for this session instead and surface the failure.
+      console.error(
+        "Could not load persisted workbook; persistence disabled for this session.",
+        error,
+      );
+      this.persistenceDisabled = true;
+      this.persistenceError =
+        "Stored workbook could not be read. Changes will not be saved. Reloading may help.";
       return;
     }
 
@@ -2367,13 +2355,24 @@ export class SpreadsheetService {
       return;
     }
 
-    this.workbook = normalizeWorkbook(recalculateWorkbook(saved.workbook));
-    this.selection = saved.selection ?? this.selection;
-    this.clock = saved.clock ?? 0;
+    try {
+      this.workbook = normalizeWorkbook(recalculateWorkbook(saved.workbook));
+      this.selection = saved.selection ?? this.selection;
+      this.clock = saved.clock ?? 0;
+    } catch (error) {
+      // A structurally invalid persisted workbook must not prevent the app from booting
+      // or being autosaved over. Keep the in-memory default and disable persistence.
+      console.error(
+        "Persisted workbook was invalid; starting from a fresh in-memory workbook.",
+        error,
+      );
+      this.persistenceDisabled = true;
+      this.persistenceError = "Stored workbook was invalid. Changes will not be saved to it.";
+    }
   }
 
   persistState() {
-    if (!this.persistenceRepository) {
+    if (!this.persistenceRepository || this.persistenceDisabled) {
       return;
     }
 
@@ -2384,7 +2383,13 @@ export class SpreadsheetService {
         clock: this.clock,
         updatedAt: nowIso(),
       }),
-    ).catch(() => {});
+    ).catch((error) => {
+      console.error("Could not persist workbook state.", error);
+      if (!this.persistenceError) {
+        this.persistenceError = "Changes could not be saved. Check browser storage quota.";
+        this.emitChange();
+      }
+    });
   }
 
   emitChange() {

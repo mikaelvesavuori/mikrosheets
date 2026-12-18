@@ -1,5 +1,6 @@
 import { indexedDB } from "fake-indexeddb";
 import { createIndexedDbWorkbookRepository } from "../../packages/core/src/infrastructure/index.js";
+import type { PersistenceSnapshot } from "../../packages/core/src/interfaces/SpreadsheetService.js";
 
 describe("indexeddb workbook repository", () => {
   beforeEach(() => {
@@ -26,9 +27,10 @@ describe("indexeddb workbook repository", () => {
       "workbook_state",
       "default",
     );
+    const snapshot = { ok: true, count: 2 } as unknown as PersistenceSnapshot;
 
-    await repository.save({ ok: true, count: 2 });
-    await expect(repository.load()).resolves.toEqual({ ok: true, count: 2 });
+    await repository.save(snapshot);
+    await expect(repository.load()).resolves.toEqual(snapshot);
 
     await repository.clear();
     await expect(repository.load()).resolves.toBeNull();
@@ -39,6 +41,8 @@ describe("indexeddb workbook repository", () => {
     const repository = createIndexedDbWorkbookRepository("anything");
 
     await expect(repository.load()).resolves.toBeNull();
-    await expect(repository.save({ ok: true })).resolves.toBeUndefined();
+    await expect(
+      repository.save({ ok: true } as unknown as PersistenceSnapshot),
+    ).resolves.toBeUndefined();
   });
 });

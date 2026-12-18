@@ -3,18 +3,16 @@ import type {
   WorkbookRecord,
   WorkbookRecordId,
 } from "../../interfaces/WorkbookLibrary.js";
+import {
+  isIndexedDbAvailable,
+  openMikrosheetsDatabase,
+  runIndexedDbTransaction,
+} from "./indexed-db-schema.js";
 
 const DEFAULT_DATABASE_NAME = "mikrosheets-local";
 const DEFAULT_STORE_NAME = "workbooks";
-const METADATA_STORE_NAME = "metadata";
-const DATABASE_VERSION = 2;
-const METADATA_KEY = "schema";
 const STORAGE_UNAVAILABLE_MESSAGE =
   "Browser storage is unavailable. Workbooks cannot be saved in this browser session.";
-
-function isIndexedDbAvailable() {
-  return typeof globalThis !== "undefined" && typeof globalThis.indexedDB !== "undefined";
-}
 
 function createRequestPromise<T>(request: IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
@@ -22,7 +20,6 @@ function createRequestPromise<T>(request: IDBRequest<T>) {
     request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"));
   });
 }
-
 export class IndexedDbWorkbookLibraryRepository implements WorkbookLibraryRepository {
   private databasePromise: Promise<IDBDatabase | null> | null = null;
 
@@ -34,7 +31,7 @@ export class IndexedDbWorkbookLibraryRepository implements WorkbookLibraryReposi
   async list() {
     return this.withStore("readonly", async (store) => {
       if ("getAll" in store) {
-        return createRequestPromise<WorkbookRecord[]>(store.getAll());
+        return (await createRequestPromise(store.getAll())) ?? [];
       }
 
       return [];
@@ -51,55 +48,36 @@ export class IndexedDbWorkbookLibraryRepository implements WorkbookLibraryReposi
   async save(record: WorkbookRecord) {
     await this.withStore("readwrite", async (store) => {
       await createRequestPromise(store.put(record));
+      return null;
     });
   }
 
   async delete(id: WorkbookRecordId) {
     await this.withStore("readwrite", async (store) => {
       await createRequestPromise(store.delete(id));
+      return null;
     });
   }
 
   async clear() {
     await this.withStore("readwrite", async (store) => {
       await createRequestPromise(store.clear());
+      return null;
     });
   }
 
-  private openDatabase() {
+  private openDatabase(): Promise<IDBDatabase | null> {
     if (!isIndexedDbAvailable()) {
       return Promise.resolve(null);
     }
 
-    if (this.databasePromise) {
-      return this.databasePromise;
+    if (!this.databasePromise) {
+      this.databasePromise = openMikrosheetsDatabase(this.databaseName).catch((error) => {
+        // Allow retry on the next operation instead of caching a failed open forever.
+        this.databasePromise = null;
+        throw error;
+      });
     }
-
-    this.databasePromise = new Promise((resolve, reject) => {
-      const request = globalThis.indexedDB.open(this.databaseName, DATABASE_VERSION);
-
-      request.onupgradeneeded = () => {
-        const database = request.result;
-        if (!database.objectStoreNames.contains(this.storeName)) {
-          database.createObjectStore(this.storeName, { keyPath: "id" });
-        }
-
-        if (!database.objectStoreNames.contains(METADATA_STORE_NAME)) {
-          database.createObjectStore(METADATA_STORE_NAME);
-        }
-
-        request.transaction?.objectStore(METADATA_STORE_NAME).put(
-          {
-            schemaVersion: DATABASE_VERSION,
-            migratedAt: new Date().toISOString(),
-          },
-          METADATA_KEY,
-        );
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () =>
-        reject(request.error ?? new Error("Could not open IndexedDB database"));
-    });
 
     return this.databasePromise;
   }
@@ -107,15 +85,24 @@ export class IndexedDbWorkbookLibraryRepository implements WorkbookLibraryReposi
   private async withStore<T>(
     mode: IDBTransactionMode,
     handler: (store: IDBObjectStore) => Promise<T>,
-  ) {
+    allowRetry = true,
+  ): Promise<T> {
     const database = await this.openDatabase();
     if (!database) {
       throw new Error(STORAGE_UNAVAILABLE_MESSAGE);
     }
 
-    const transaction = database.transaction(this.storeName, mode);
-    const store = transaction.objectStore(this.storeName);
-    return handler(store);
+    try {
+      return await runIndexedDbTransaction(database, this.storeName, mode, handler);
+    } catch (error) {
+      const name = (error as { name?: string } | null)?.name;
+      if (allowRetry && (name === "InvalidStateError" || name === "NotFoundError")) {
+        // A stale connection (e.g. after another tab closed/upgraded it) — retry once.
+        this.databasePromise = null;
+        return this.withStore(mode, handler, false);
+      }
+      throw error;
+    }
   }
 }
 

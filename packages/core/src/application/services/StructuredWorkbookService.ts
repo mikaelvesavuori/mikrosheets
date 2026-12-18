@@ -3,7 +3,8 @@ import {
   columnIndexToLabel,
   deleteRowAt,
   getSheetById,
-  recalculateSheet,
+  recalculateWorkbook,
+  remapFormulaReferencesInWorkbook,
   toA1,
   toCellKey,
 } from "../../domain/index.js";
@@ -118,8 +119,11 @@ function normalizeSelection(
   };
 }
 
-function recalculateTypedSheet(sheet: SheetState): SheetState {
-  return recalculateSheet(sheet) as SheetState;
+function recalculateWorkbookInPlace(workbook: WorkbookState): void {
+  // Recalculate the whole workbook in place: single-sheet recalculation breaks
+  // cross-sheet references with bogus #REF! errors.
+  const recalculated = recalculateWorkbook(workbook);
+  workbook.sheets = recalculated.sheets;
 }
 
 function getCellRawValueFromSheet(sheet: SheetState, row: number, col: number) {
@@ -533,16 +537,28 @@ export function sanitizeStructuredSheet(
     return;
   }
 
-  const fields = getStructuredFields(sheet).map((field) => ({
-    ...field,
-    type: normalizeFieldType(field.type),
-    options: Array.isArray(field.options)
-      ? uniqueValues(field.options.map((option) => String(option)))
-      : [],
-    relatedSheetId: field.relatedSheetId ?? null,
-    lookupFieldId: field.lookupFieldId ?? null,
-    lookupTargetFieldId: field.lookupTargetFieldId ?? null,
-  }));
+  const fields = getStructuredFields(sheet).map((field, index) => {
+    // Coerced to a finite integer in [0, colCount): field.col is interpolated into
+    // HTML attributes, and an imported workbook could inject markup through it.
+    const parsedCol = Number(field.col);
+    const fallbackCol = Math.min(Math.max(index, 0), Math.max(0, sheet.colCount - 1));
+    const col =
+      Number.isInteger(parsedCol) && parsedCol >= 0
+        ? Math.min(parsedCol, Math.max(0, sheet.colCount - 1))
+        : fallbackCol;
+
+    return {
+      ...field,
+      col,
+      type: normalizeFieldType(field.type),
+      options: Array.isArray(field.options)
+        ? uniqueValues(field.options.map((option) => String(option)))
+        : [],
+      relatedSheetId: field.relatedSheetId ?? null,
+      lookupFieldId: field.lookupFieldId ?? null,
+      lookupTargetFieldId: field.lookupTargetFieldId ?? null,
+    };
+  });
 
   if (fields.length === 0) {
     for (let col = 0; col < sheet.colCount; col += 1) {
@@ -1242,9 +1258,8 @@ export class StructuredWorkbookService {
           convertStructuredSheetToFreeform(targetSheet);
         }
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
-        return normalizeSelection(selection, workbook.sheets[sheetIndex]);
+        recalculateWorkbookInPlace(workbook);
+        return normalizeSelection(selection, getSheetById(workbook, targetSheet.id) as SheetState);
       }
 
       case "add_structured_view": {
@@ -1511,9 +1526,8 @@ export class StructuredWorkbookService {
         }
 
         sanitizeStructuredSheet(targetSheet);
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
-        return normalizeSelection(selection, workbook.sheets[sheetIndex]);
+        recalculateWorkbookInPlace(workbook);
+        return normalizeSelection(selection, getSheetById(workbook, targetSheet.id) as SheetState);
       }
 
       case "add_structured_record": {
@@ -1563,8 +1577,7 @@ export class StructuredWorkbookService {
         }
 
         sanitizeStructuredSheet(targetSheet, timestamp);
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
+        recalculateWorkbookInPlace(workbook);
         return normalizeSelection(
           {
             row,
@@ -1573,7 +1586,7 @@ export class StructuredWorkbookService {
             colEnd: 0,
             sheetId: targetSheet.id,
           },
-          workbook.sheets[sheetIndex],
+          getSheetById(workbook, targetSheet.id) as SheetState,
         );
       }
 
@@ -1635,8 +1648,7 @@ export class StructuredWorkbookService {
         }
 
         sanitizeStructuredSheet(targetSheet, timestamp);
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
+        recalculateWorkbookInPlace(workbook);
         return normalizeSelection(
           {
             row,
@@ -1645,7 +1657,7 @@ export class StructuredWorkbookService {
             colEnd: 0,
             sheetId: targetSheet.id,
           },
-          workbook.sheets[sheetIndex],
+          getSheetById(workbook, targetSheet.id) as SheetState,
         );
       }
 
@@ -1688,6 +1700,9 @@ export class StructuredWorkbookService {
           delete targetSheet.structured.recordIdsByRow[row];
           delete targetSheet.structured.recordMetaById[command.recordId];
         } else {
+          remapFormulaReferencesInWorkbook(workbook, targetSheet.id, "row", (index) =>
+            index === row ? null : index > row ? index - 1 : index,
+          );
           deleteRowAt(targetSheet, row);
           targetSheet.rowCount -= 1;
         }
@@ -1699,17 +1714,18 @@ export class StructuredWorkbookService {
           }
         }
 
-        const sheetIndex = workbook.sheets.findIndex((entry) => entry.id === targetSheet.id);
-        workbook.sheets[sheetIndex] = recalculateTypedSheet(targetSheet as SheetState);
+        recalculateWorkbookInPlace(workbook);
+        const refreshedSheet = getSheetById(workbook, targetSheet.id) as SheetState;
+        const clampedRow = Math.max(0, Math.min(row, refreshedSheet.rowCount - 1));
         return normalizeSelection(
           {
-            row: Math.max(0, Math.min(row, workbook.sheets[sheetIndex].rowCount - 1)),
+            row: clampedRow,
             col: 0,
-            rowEnd: Math.max(0, Math.min(row, workbook.sheets[sheetIndex].rowCount - 1)),
+            rowEnd: clampedRow,
             colEnd: 0,
             sheetId: targetSheet.id,
           },
-          workbook.sheets[sheetIndex],
+          refreshedSheet,
         );
       }
 

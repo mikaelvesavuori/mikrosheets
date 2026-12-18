@@ -1,70 +1,76 @@
+import type {
+  PersistenceRepository,
+  PersistenceSnapshot,
+} from "../../interfaces/SpreadsheetService.js";
+import {
+  isIndexedDbAvailable,
+  openMikrosheetsDatabase,
+  runIndexedDbTransaction,
+} from "./indexed-db-schema.js";
+
 const DEFAULT_DATABASE_NAME = "mikrosheets-local";
 const DEFAULT_STORE_NAME = "workbook_state";
 const DEFAULT_STATE_KEY = "default";
-const DATABASE_VERSION = 2;
 
-function isIndexedDbAvailable() {
-  return typeof globalThis !== "undefined" && typeof globalThis.indexedDB !== "undefined";
-}
-
-function createRequestPromise(request) {
+function createRequestPromise<T>(request: IDBRequest<T>): Promise<T | null> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result ?? null);
     request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"));
   });
 }
-
 export function createIndexedDbWorkbookRepository(
   databaseName = DEFAULT_DATABASE_NAME,
   storeName = DEFAULT_STORE_NAME,
   stateKey = DEFAULT_STATE_KEY,
 ) {
-  let databasePromise = null;
+  let databasePromise: Promise<IDBDatabase | null> | null = null;
 
-  function openDatabase() {
+  function openDatabase(): Promise<IDBDatabase | null> {
     if (!isIndexedDbAvailable()) {
       return Promise.resolve(null);
     }
 
-    if (databasePromise) {
-      return databasePromise;
+    if (!databasePromise) {
+      databasePromise = openMikrosheetsDatabase(databaseName).catch((error) => {
+        // Allow retry on the next operation instead of caching a failed open forever.
+        databasePromise = null;
+        throw error;
+      });
     }
-
-    databasePromise = new Promise((resolve, reject) => {
-      const request = globalThis.indexedDB.open(databaseName, DATABASE_VERSION);
-
-      request.onupgradeneeded = () => {
-        const database = request.result;
-        if (!database.objectStoreNames.contains(storeName)) {
-          database.createObjectStore(storeName);
-        }
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () =>
-        reject(request.error ?? new Error("Could not open IndexedDB database"));
-    });
 
     return databasePromise;
   }
 
-  async function withStore(mode, handler) {
+  async function withStore<T>(
+    mode: IDBTransactionMode,
+    handler: (store: IDBObjectStore) => Promise<T>,
+    allowRetry = true,
+  ): Promise<T | null> {
     const database = await openDatabase();
     if (!database) {
       return null;
     }
 
-    const transaction = database.transaction(storeName, mode);
-    const store = transaction.objectStore(storeName);
-    return handler(store);
+    try {
+      return await runIndexedDbTransaction(database, storeName, mode, handler);
+    } catch (error) {
+      const name = (error as { name?: string } | null)?.name;
+      if (allowRetry && (name === "InvalidStateError" || name === "NotFoundError")) {
+        // A stale connection (e.g. after another tab closed/upgraded it) — retry once.
+        databasePromise = null;
+        return withStore(mode, handler, false);
+      }
+      throw error;
+    }
   }
 
-  return {
+  const repository: PersistenceRepository = {
     async load() {
-      try {
-        return await withStore("readonly", (store) => createRequestPromise(store.get(stateKey)));
-      } catch {
-        return null;
-      }
+      return withStore("readonly", (store) =>
+        createRequestPromise<PersistenceSnapshot>(
+          store.get(stateKey) as IDBRequest<PersistenceSnapshot>,
+        ),
+      );
     },
 
     async save(state) {
@@ -81,4 +87,6 @@ export function createIndexedDbWorkbookRepository(
       });
     },
   };
+
+  return repository;
 }

@@ -9,7 +9,13 @@ import type {
   RefFormulaNode,
 } from "../../interfaces/domain/Formula.js";
 import type { WorkbookCell, Workbook, Worksheet } from "../../interfaces/domain/Workbook.js";
-import { isCellRef, parseA1Ref, toCellKey } from "../valueObjects/CellAddress.js";
+import {
+  columnIndexToLabel,
+  columnLabelToIndex,
+  isCellRef,
+  parseA1Ref,
+  toCellKey,
+} from "../valueObjects/CellAddress.js";
 
 export const FORMULA_FUNCTION_SPECS: FormulaFunctionSpec[] = [
   { name: "SUM", signature: "SUM(value1, value2, ...)", summary: "Adds numbers and ranges." },
@@ -127,9 +133,15 @@ class FormulaError extends Error {
   }
 }
 
+const FORMULA_ERROR_LITERALS = /^#(REF!|DIV\/0!|VALUE!|NUM!|N\/A|NULL!|CYCLE!|ERROR!)/;
+
 function tokenize(input: string): FormulaToken[] {
   const tokens: FormulaToken[] = [];
   let cursor = 0;
+
+  const push = (token: FormulaToken, start: number) => {
+    tokens.push({ ...token, start, end: cursor });
+  };
 
   while (cursor < input.length) {
     const char = input[cursor];
@@ -139,7 +151,19 @@ function tokenize(input: string): FormulaToken[] {
       continue;
     }
 
+    if (char === "#") {
+      const start = cursor;
+      const match = input.slice(cursor).match(FORMULA_ERROR_LITERALS);
+      if (!match) {
+        throw new FormulaError(`Unexpected token: ${char}`);
+      }
+      cursor += match[0].length;
+      push({ type: "error", value: match[0] }, start);
+      continue;
+    }
+
     if (char === '"') {
+      const start = cursor;
       let value = "";
       cursor += 1;
       while (cursor < input.length && input[cursor] !== '"') {
@@ -150,11 +174,12 @@ function tokenize(input: string): FormulaToken[] {
         throw new FormulaError("Unterminated string literal");
       }
       cursor += 1;
-      tokens.push({ type: "string", value });
+      push({ type: "string", value }, start);
       continue;
     }
 
     if (char === "'") {
+      const start = cursor;
       let value = "";
       cursor += 1;
       while (cursor < input.length) {
@@ -173,11 +198,12 @@ function tokenize(input: string): FormulaToken[] {
         throw new FormulaError("Unterminated sheet name");
       }
       cursor += 1;
-      tokens.push({ type: "sheet_name", value });
+      push({ type: "sheet_name", value }, start);
       continue;
     }
 
     if (/[0-9]/.test(char) || (char === "." && /[0-9]/.test(input[cursor + 1] ?? ""))) {
+      const start = cursor;
       let numberText = char;
       cursor += 1;
       while (cursor < input.length && /[0-9.]/.test(input[cursor])) {
@@ -187,31 +213,32 @@ function tokenize(input: string): FormulaToken[] {
       if ((numberText.match(/\./g) ?? []).length > 1) {
         throw new FormulaError(`Invalid number: ${numberText}`);
       }
-      tokens.push({ type: "number", value: Number.parseFloat(numberText) });
+      push({ type: "number", value: Number.parseFloat(numberText) }, start);
       continue;
     }
 
     const twoCharOperator = input.slice(cursor, cursor + 2);
     if (["<=", ">=", "<>"].includes(twoCharOperator)) {
-      tokens.push({ type: "operator", value: twoCharOperator });
+      push({ type: "operator", value: twoCharOperator }, cursor);
       cursor += 2;
       continue;
     }
 
     if ("+-*/()=,:<>!".includes(char)) {
-      tokens.push({ type: "operator", value: char });
+      push({ type: "operator", value: char }, cursor);
       cursor += 1;
       continue;
     }
 
-    if (/[A-Za-z_]/.test(char)) {
+    if (/[A-Za-z_$]/.test(char)) {
+      const start = cursor;
       let identifier = char;
       cursor += 1;
       while (cursor < input.length && /[A-Za-z0-9_.$]/.test(input[cursor])) {
         identifier += input[cursor];
         cursor += 1;
       }
-      tokens.push({ type: "identifier", value: identifier.toUpperCase() });
+      push({ type: "identifier", value: identifier.toUpperCase() }, start);
       continue;
     }
 
@@ -389,6 +416,11 @@ function createParser(tokens: FormulaToken[]): FormulaAstNode {
       return { type: "literal", value: token.value };
     }
 
+    if (token.type === "error") {
+      consume();
+      return { type: "error", message: String(token.value) };
+    }
+
     if (token.type === "identifier") {
       consume();
       const identifier = token.value;
@@ -507,9 +539,30 @@ function countNonEmptyValues(values: FormulaValue[]) {
 }
 
 function numericValues(values: FormulaValue[]) {
-  return values
-    .map((item) => (typeof item === "number" && Number.isFinite(item) ? item : Number(item)))
-    .filter((item) => Number.isFinite(item));
+  const result: number[] = [];
+  for (const item of values) {
+    if (item === "" || item == null) {
+      // Blank cells and empty strings are ignored by aggregate functions, not counted as 0.
+      continue;
+    }
+
+    const parsed =
+      typeof item === "number"
+        ? item
+        : typeof item === "boolean"
+          ? item
+            ? 1
+            : 0
+          : typeof item === "string" && item.trim() !== ""
+            ? Number(item)
+            : Number.NaN;
+
+    if (Number.isFinite(parsed)) {
+      result.push(parsed);
+    }
+  }
+
+  return result;
 }
 
 function toText(value: FormulaValue) {
@@ -520,6 +573,94 @@ function toText(value: FormulaValue) {
     return value ? "TRUE" : "FALSE";
   }
   return String(value);
+}
+
+function toArithmeticNumber(value: FormulaValue) {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) {
+      throw new FormulaError("#NUM!");
+    }
+    return value;
+  }
+
+  if (typeof value === "boolean") {
+    return value ? 1 : 0;
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    // An empty cell acts as 0 in arithmetic, but non-numeric text is an error —
+    // silently treating it as 0 (or parseFloat-ing "2026-12-18" into 2026) hides bugs.
+    if (trimmed === "") {
+      return 0;
+    }
+
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed)) {
+      throw new FormulaError("#VALUE!");
+    }
+
+    return parsed;
+  }
+
+  if (Array.isArray(value)) {
+    if (value.length === 1) {
+      return toArithmeticNumber(value[0]);
+    }
+    throw new FormulaError("#VALUE!");
+  }
+
+  return 0;
+}
+
+function scalarToComparableNumber(value: FormulaValue): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (typeof value === "boolean") {
+    return value ? 1 : 0;
+  }
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed === "") {
+      return 0;
+    }
+
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function compareScalar(left: FormulaValue, right: FormulaValue): number {
+  const leftNumber = scalarToComparableNumber(left);
+  const rightNumber = scalarToComparableNumber(right);
+
+  if (leftNumber != null && rightNumber != null) {
+    if (leftNumber === rightNumber) {
+      return 0;
+    }
+    return leftNumber < rightNumber ? -1 : 1;
+  }
+
+  // In Excel, numbers sort before text; text compares case-insensitively. ISO date
+  // strings compare correctly with plain codepoint ordering.
+  if (leftNumber != null) {
+    return -1;
+  }
+  if (rightNumber != null) {
+    return 1;
+  }
+
+  const leftText = toText(left).toLowerCase();
+  const rightText = toText(right).toLowerCase();
+  if (leftText === rightText) {
+    return 0;
+  }
+  return leftText < rightText ? -1 : 1;
 }
 
 function toBoolean(value: FormulaValue) {
@@ -735,7 +876,7 @@ function callFunction(name: string, args: FormulaValue[]): FormulaValue {
   if (name === "AVERAGE") {
     const numeric = numericValues(flat);
     if (numeric.length === 0) {
-      return 0;
+      throw new FormulaError("#DIV/0!");
     }
     return numeric.reduce((sum, item) => sum + item, 0) / numeric.length;
   }
@@ -745,7 +886,13 @@ function callFunction(name: string, args: FormulaValue[]): FormulaValue {
     if (numeric.length === 0) {
       return 0;
     }
-    return Math.min(...numeric);
+    let minimum = Number.POSITIVE_INFINITY;
+    for (const item of numeric) {
+      if (item < minimum) {
+        minimum = item;
+      }
+    }
+    return minimum;
   }
 
   if (name === "MAX") {
@@ -753,7 +900,13 @@ function callFunction(name: string, args: FormulaValue[]): FormulaValue {
     if (numeric.length === 0) {
       return 0;
     }
-    return Math.max(...numeric);
+    let maximum = Number.NEGATIVE_INFINITY;
+    for (const item of numeric) {
+      if (item > maximum) {
+        maximum = item;
+      }
+    }
+    return maximum;
   }
 
   if (name === "COUNT") {
@@ -791,13 +944,26 @@ function callFunction(name: string, args: FormulaValue[]): FormulaValue {
       criteriaRange,
       flattenValues(args[2] == null ? [] : [args[2]]),
     );
-    const values = criteriaRange
-      .map((item, index) =>
-        matchesCriterion(item, args[1]) ? toNumber(averageRange[index]) : null,
-      )
-      .filter((item): item is number => item != null && Number.isFinite(item));
+    const values: number[] = [];
+    for (const [index, item] of criteriaRange.entries()) {
+      if (!matchesCriterion(item, args[1])) {
+        continue;
+      }
+
+      const candidate = averageRange[index];
+      if (candidate === "" || candidate == null) {
+        // Missing average_range cells are skipped, not counted as 0.
+        continue;
+      }
+
+      const parsed = toNumber(candidate);
+      if (Number.isFinite(parsed)) {
+        values.push(parsed);
+      }
+    }
+
     if (values.length === 0) {
-      return 0;
+      throw new FormulaError("#DIV/0!");
     }
     return values.reduce((sum, item) => sum + item, 0) / values.length;
   }
@@ -848,7 +1014,7 @@ function callFunction(name: string, args: FormulaValue[]): FormulaValue {
   if (name === "MEDIAN") {
     const numeric = numericValues(flat).sort((left, right) => left - right);
     if (numeric.length === 0) {
-      return 0;
+      throw new FormulaError("#NUM!");
     }
     const middle = Math.floor(numeric.length / 2);
     if (numeric.length % 2 === 0) {
@@ -1109,19 +1275,21 @@ function compareValues(left: FormulaValue, right: FormulaValue, operator: string
     );
   }
 
+  const order = compareScalar(left, right);
+
   switch (operator) {
     case "=":
-      return left === right;
+      return order === 0;
     case "<>":
-      return left !== right;
+      return order !== 0;
     case "<":
-      return toNumber(left) < toNumber(right);
+      return order < 0;
     case ">":
-      return toNumber(left) > toNumber(right);
+      return order > 0;
     case "<=":
-      return toNumber(left) <= toNumber(right);
+      return order <= 0;
     case ">=":
-      return toNumber(left) >= toNumber(right);
+      return order >= 0;
     default:
       throw new FormulaError(`Unsupported comparison '${operator}'`);
   }
@@ -1130,6 +1298,10 @@ function compareValues(left: FormulaValue, right: FormulaValue, operator: string
 function evaluateAst(ast: FormulaAstNode, context: FormulaContext): FormulaValue {
   if (ast.type === "literal") {
     return ast.value;
+  }
+
+  if (ast.type === "error") {
+    throw new FormulaError(ast.message);
   }
 
   if (ast.type === "ref") {
@@ -1143,10 +1315,10 @@ function evaluateAst(ast: FormulaAstNode, context: FormulaContext): FormulaValue
   if (ast.type === "unary") {
     const value = evaluateAst(ast.argument, context);
     if (ast.operator === "+") {
-      return toNumber(value);
+      return toArithmeticNumber(value);
     }
     if (ast.operator === "-") {
-      return -toNumber(value);
+      return -toArithmeticNumber(value);
     }
     throw new FormulaError(`Unsupported unary operator '${ast.operator}'`);
   }
@@ -1158,8 +1330,8 @@ function evaluateAst(ast: FormulaAstNode, context: FormulaContext): FormulaValue
       return compareValues(left, right, ast.operator);
     }
 
-    const left = toNumber(evaluateAst(ast.left, context));
-    const right = toNumber(evaluateAst(ast.right, context));
+    const left = toArithmeticNumber(evaluateAst(ast.left, context));
+    const right = toArithmeticNumber(evaluateAst(ast.right, context));
 
     if (ast.operator === "+") {
       return left + right;
@@ -1260,6 +1432,8 @@ function valueForMissingCell() {
   return "";
 }
 
+const MAX_RANGE_CELLS = 100_000;
+
 function collectRangeRefs(startRef: string, endRef: string) {
   const start = parseA1Ref(startRef);
   const end = parseA1Ref(endRef);
@@ -1267,12 +1441,19 @@ function collectRangeRefs(startRef: string, endRef: string) {
     return [];
   }
 
-  const refs = [];
   const startRow = Math.min(start.row, end.row);
   const endRow = Math.max(start.row, end.row);
   const startCol = Math.min(start.col, end.col);
   const endCol = Math.max(start.col, end.col);
 
+  const cellCount = (endRow - startRow + 1) * (endCol - startCol + 1);
+  if (!Number.isFinite(cellCount) || cellCount > MAX_RANGE_CELLS) {
+    // Materializing millions of coordinate objects freezes the tab; treat oversized
+    // ranges as a formula error instead of a denial of service.
+    throw new FormulaError("#REF! Range too large");
+  }
+
+  const refs = [];
   for (let row = startRow; row <= endRow; row += 1) {
     for (let col = startCol; col <= endCol; col += 1) {
       refs.push({ row, col });
@@ -1471,6 +1652,170 @@ export class FormulaService {
 
   public recalculateWorkbook(workbook: Workbook) {
     return recalculateWorkbookState(workbook);
+  }
+}
+
+const FORMULA_REF_TOKEN_REGEX = /^(\$?)([A-Za-z]{1,3})(\$?)([0-9]+)$/;
+
+function splitRefToken(value: unknown) {
+  const match = String(value).match(FORMULA_REF_TOKEN_REGEX);
+  if (!match) {
+    return null;
+  }
+
+  const row = Number.parseInt(match[4], 10) - 1;
+  if (!Number.isInteger(row) || row < 0) {
+    return null;
+  }
+
+  return {
+    colFixed: match[1],
+    col: columnLabelToIndex(match[2].toUpperCase()),
+    rowFixed: match[3],
+    row,
+  };
+}
+
+export type FormulaRefPosition = {
+  row: number;
+  col: number;
+  colFixed: boolean;
+  rowFixed: boolean;
+};
+
+export function mapFormulaReferences(
+  formula: string,
+  mapRef: (
+    position: FormulaRefPosition,
+    sheetName: string | null,
+  ) => { row: number; col: number } | null,
+): string {
+  const source = String(formula ?? "");
+  const trimmed = source.trim();
+  if (!trimmed.startsWith("=")) {
+    return source;
+  }
+
+  const expression = trimmed.slice(1);
+  let tokens: FormulaToken[];
+  try {
+    tokens = tokenize(expression);
+  } catch {
+    // Unparseable formulas are returned untouched rather than corrupted.
+    return source;
+  }
+
+  let out = "=";
+  let cursor = 0;
+  const copyThrough = (position: number) => {
+    out += expression.slice(cursor, position);
+    cursor = position;
+  };
+
+  const isRefToken = (token?: FormulaToken | null) =>
+    !!token && token.type === "identifier" && splitRefToken(token.value) != null;
+  const isQualifierToken = (token?: FormulaToken | null) =>
+    !!token && (token.type === "identifier" || token.type === "sheet_name");
+
+  // When a range starts with a sheet qualifier ("Sheet1!A1:B2"), the trailing ref
+  // inherits the same sheet.
+  const inheritedSheetByTokenIndex = new Map<number, string | null>();
+
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    let refIndex = -1;
+    let sheetName: string | null = null;
+
+    const sheetQualified =
+      isQualifierToken(token) &&
+      tokens[index + 1]?.type === "operator" &&
+      tokens[index + 1]?.value === "!" &&
+      isRefToken(tokens[index + 2]);
+
+    if (sheetQualified) {
+      sheetName = String(token.value);
+      refIndex = index + 2;
+    } else if (isRefToken(token)) {
+      refIndex = index;
+      sheetName = inheritedSheetByTokenIndex.get(index) ?? null;
+    }
+
+    if (refIndex === -1) {
+      continue;
+    }
+
+    const refToken = tokens[refIndex];
+    const parts = splitRefToken(refToken?.value);
+    if (!parts) {
+      continue;
+    }
+
+    const mapped = mapRef(
+      {
+        row: parts.row,
+        col: parts.col,
+        colFixed: parts.colFixed === "$",
+        rowFixed: parts.rowFixed === "$",
+      },
+      sheetName,
+    );
+    const replacement = mapped
+      ? `${parts.colFixed}${columnIndexToLabel(mapped.col)}${parts.rowFixed}${mapped.row + 1}`
+      : "#REF!";
+
+    const start = typeof refToken.start === "number" ? refToken.start : cursor;
+    const end = typeof refToken.end === "number" ? refToken.end : start;
+    copyThrough(start);
+    out += replacement;
+    cursor = end;
+    index = refIndex;
+
+    if (
+      tokens[refIndex + 1]?.type === "operator" &&
+      tokens[refIndex + 1]?.value === ":" &&
+      isRefToken(tokens[refIndex + 2])
+    ) {
+      inheritedSheetByTokenIndex.set(refIndex + 2, sheetName);
+    }
+  }
+
+  copyThrough(expression.length);
+  return out;
+}
+
+export function remapFormulaReferencesInWorkbook(
+  workbook: Workbook,
+  sheetId: string,
+  axis: "row" | "col",
+  mapIndex: (index: number) => number | null,
+): void {
+  const sheets = Array.isArray(workbook?.sheets) ? workbook.sheets : [];
+  for (const sheet of sheets) {
+    for (const [key, cell] of Object.entries(sheet.cells ?? {})) {
+      const raw = cell?.raw;
+      if (typeof raw !== "string" || !raw.trim().startsWith("=")) {
+        continue;
+      }
+
+      const next = mapFormulaReferences(raw, (position, sheetName) => {
+        const target = findReferencedSheet(workbook, sheet, sheetName ?? null);
+        if (!target || target.id !== sheetId) {
+          return position;
+        }
+
+        if (axis === "row") {
+          const row = mapIndex(position.row);
+          return row == null ? null : { row, col: position.col };
+        }
+
+        const col = mapIndex(position.col);
+        return col == null ? null : { row: position.row, col };
+      });
+
+      if (next !== raw) {
+        sheet.cells[key] = { ...cell, raw: next };
+      }
+    }
   }
 }
 

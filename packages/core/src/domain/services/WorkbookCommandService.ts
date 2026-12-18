@@ -26,9 +26,9 @@ import type {
   WorkbookCommandType,
 } from "../../interfaces/domain/WorkbookCommand.js";
 import { nowIso } from "../../shared/index.js";
-import { Workbook, Worksheet } from "../entities/Workbook.js";
+import { moveIndex, Workbook, Worksheet } from "../entities/Workbook.js";
 import { CellAddress } from "../valueObjects/CellAddress.js";
-import { FormulaService } from "./FormulaService.js";
+import { FormulaService, remapFormulaReferencesInWorkbook } from "./FormulaService.js";
 
 const formulaService = new FormulaService();
 const WORKBOOK_COMMAND_TYPES = new Set<WorkbookCommandType>([
@@ -205,6 +205,9 @@ function applySetActiveSheet(workbook: WorkbookState, command: SetActiveSheetCom
 function applyInsertRow(workbook: WorkbookState, command: InsertRowCommand) {
   const sheet = requireSheet(workbook, command.sheetId);
   const row = Math.max(0, Math.min(command.row, sheet.rowCount));
+  remapFormulaReferencesInWorkbook(workbook, command.sheetId, "row", (index) =>
+    index >= row ? index + 1 : index,
+  );
   Worksheet.shiftRows(sheet, row, 1);
   sheet.rowCount += 1;
   maybeRecalculateSheet(workbook, command.sheetId);
@@ -216,6 +219,9 @@ function applyDeleteRow(workbook: WorkbookState, command: DeleteRowCommand) {
     return;
   }
   const row = Math.max(0, Math.min(command.row, sheet.rowCount - 1));
+  remapFormulaReferencesInWorkbook(workbook, command.sheetId, "row", (index) =>
+    index === row ? null : index > row ? index - 1 : index,
+  );
   Worksheet.deleteRowAt(sheet, row);
   sheet.rowCount -= 1;
   maybeRecalculateSheet(workbook, command.sheetId);
@@ -224,6 +230,9 @@ function applyDeleteRow(workbook: WorkbookState, command: DeleteRowCommand) {
 function applyInsertCol(workbook: WorkbookState, command: InsertColCommand) {
   const sheet = requireSheet(workbook, command.sheetId);
   const col = Math.max(0, Math.min(command.col, sheet.colCount));
+  remapFormulaReferencesInWorkbook(workbook, command.sheetId, "col", (index) =>
+    index >= col ? index + 1 : index,
+  );
   Worksheet.shiftCols(sheet, col, 1);
   sheet.colCount += 1;
   maybeRecalculateSheet(workbook, command.sheetId);
@@ -235,6 +244,9 @@ function applyDeleteCol(workbook: WorkbookState, command: DeleteColCommand) {
     return;
   }
   const col = Math.max(0, Math.min(command.col, sheet.colCount - 1));
+  remapFormulaReferencesInWorkbook(workbook, command.sheetId, "col", (index) =>
+    index === col ? null : index > col ? index - 1 : index,
+  );
   Worksheet.deleteColAt(sheet, col);
   sheet.colCount -= 1;
   maybeRecalculateSheet(workbook, command.sheetId);
@@ -244,6 +256,9 @@ function applyMoveRow(workbook: WorkbookState, command: MoveRowCommand) {
   const sheet = requireSheet(workbook, command.sheetId);
   const fromRow = Math.max(0, Math.min(command.fromRow, sheet.rowCount - 1));
   const toRow = Math.max(0, Math.min(command.toRow, sheet.rowCount - 1));
+  remapFormulaReferencesInWorkbook(workbook, command.sheetId, "row", (index) =>
+    moveIndex(index, fromRow, toRow),
+  );
   Worksheet.moveRow(sheet, fromRow, toRow);
   maybeRecalculateSheet(workbook, command.sheetId);
 }
@@ -252,6 +267,9 @@ function applyMoveCol(workbook: WorkbookState, command: MoveColCommand) {
   const sheet = requireSheet(workbook, command.sheetId);
   const fromCol = Math.max(0, Math.min(command.fromCol, sheet.colCount - 1));
   const toCol = Math.max(0, Math.min(command.toCol, sheet.colCount - 1));
+  remapFormulaReferencesInWorkbook(workbook, command.sheetId, "col", (index) =>
+    moveIndex(index, fromCol, toCol),
+  );
   Worksheet.moveCol(sheet, fromCol, toCol);
   maybeRecalculateSheet(workbook, command.sheetId);
 }
@@ -328,6 +346,13 @@ function applySortRows(workbook: WorkbookState, command: SortRowsCommand) {
     return targetIndex;
   });
 
+  remapFormulaReferencesInWorkbook(workbook, command.sheetId, "row", (index) => {
+    if (index < startRow || index > endRow) {
+      return index;
+    }
+
+    return startRow + rowOrder[index - startRow];
+  });
   Worksheet.reorderRows(sheet, startRow, endRow, rowOrder);
   maybeRecalculateSheet(workbook, command.sheetId);
 }
